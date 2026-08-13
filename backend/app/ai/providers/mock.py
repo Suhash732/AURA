@@ -35,19 +35,19 @@ class MockAIProvider(AIProvider):
         content = None
         
         if "set my alarm" in lower_msg:
-            tool_calls = [AIToolCall(id=str(uuid.uuid4()), name="mock_set_alarm", arguments={"hour": 5, "minute": 0})]
+            tool_calls = [AIToolCall(id=str(uuid.uuid4()), name="ANDROID_ALARM_CREATE", arguments={"hour": 5, "minute": 0})]
             finish_reason = "tool_calls"
         elif "remind me" in lower_msg:
-            tool_calls = [AIToolCall(id=str(uuid.uuid4()), name="mock_create_task", arguments={"title": "Study machine learning", "due_time": "19:00"})]
+            tool_calls = [AIToolCall(id=str(uuid.uuid4()), name="TASK_CREATE", arguments={"title": "Study machine learning", "due_time": "19:00"})]
             finish_reason = "tool_calls"
         elif "remember" in lower_msg:
-            tool_calls = [AIToolCall(id=str(uuid.uuid4()), name="mock_save_memory", arguments={"fact": "User prefers morning workouts", "confidence": 0.95})]
+            tool_calls = [AIToolCall(id=str(uuid.uuid4()), name="MEMORY_WRITE", arguments={"fact": "User prefers morning workouts", "confidence": 0.95})]
             finish_reason = "tool_calls"
         elif "unknown tool" in lower_msg:
-            tool_calls = [AIToolCall(id=str(uuid.uuid4()), name="delete_everything", arguments={})]
+            tool_calls = [AIToolCall(id=str(uuid.uuid4()), name="DELETE_EVERYTHING", arguments={})]
             finish_reason = "tool_calls"
         elif "invalid argument" in lower_msg:
-            tool_calls = [AIToolCall(id=str(uuid.uuid4()), name="mock_set_alarm", arguments={"hour": "tomorrow", "minute": 0})]
+            tool_calls = [AIToolCall(id=str(uuid.uuid4()), name="ANDROID_ALARM_CREATE", arguments={"hour": "tomorrow", "minute": 0})]
             finish_reason = "tool_calls"
         else:
             content = "Mock AI response."
