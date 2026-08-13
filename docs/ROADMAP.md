@@ -9,9 +9,9 @@
 - [x] 6. Android Action Bridge (Real Android capabilities)
 - [x] 7. Personal Memory System
 - [x] 8. Production-Grade Context Engine
+- [x] 9. Voice System (STT / TTS)
 
 ## Upcoming Milestones
-- [ ] 9. Voice System (STT / TTS / Wake-word)
 - [ ] 10. Tasks
 - [ ] 11. Goals
 - [ ] 12. Automation Engine

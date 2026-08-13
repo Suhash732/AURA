@@ -17,6 +17,11 @@ import androidx.core.content.ContextCompat
 import com.aura.ai.data.AppDatabase
 import com.aura.ai.data.MemoryRepository
 import com.aura.ai.ui.memory.MemoryScreen
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import com.aura.ai.ui.voice.VoiceScreen
+import com.aura.ai.ui.voice.VoiceViewModel
 
 class MainActivity : ComponentActivity() {
 
@@ -35,7 +40,7 @@ class MainActivity : ComponentActivity() {
                     color = MaterialTheme.colorScheme.background
                 ) {
                     var selectedTab by remember { mutableStateOf(0) }
-                    val tabs = listOf("Debug", "Memory")
+                    val tabs = listOf("Voice", "Debug", "Memory")
 
                     Column(modifier = Modifier.fillMaxSize()) {
                         TabRow(selectedTabIndex = selectedTab) {
@@ -49,8 +54,18 @@ class MainActivity : ComponentActivity() {
                         }
                         
                         when (selectedTab) {
-                            0 -> DebugScreen(this@MainActivity)
-                            1 -> MemoryScreen(memoryRepository)
+                            0 -> {
+                                val voiceViewModel: VoiceViewModel = viewModel(
+                                    factory = object : ViewModelProvider.Factory {
+                                        override fun <T : ViewModel> create(modelClass: Class<T>): T {
+                                            return VoiceViewModel(this@MainActivity.applicationContext) as T
+                                        }
+                                    }
+                                )
+                                VoiceScreen(voiceViewModel)
+                            }
+                            1 -> DebugScreen(this@MainActivity)
+                            2 -> MemoryScreen(memoryRepository)
                         }
                     }
                 }
