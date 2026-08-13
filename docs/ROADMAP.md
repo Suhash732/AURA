@@ -10,10 +10,10 @@
 - [x] 7. Personal Memory System
 - [x] 8. Production-Grade Context Engine
 - [x] 9. Voice System (STT / TTS)
+- [x] 10. Tasks
+- [x] 11. Goals
 
 ## Upcoming Milestones
-- [ ] 10. Tasks
-- [ ] 11. Goals
 - [ ] 12. Automation Engine
 - [ ] 13. Notifications
 - [ ] 14. Companion Intelligence

@@ -8,6 +8,18 @@ class ContextFormatter:
         parts.append(f"Current Date: {package.current_date}")
         parts.append(f"Current Time: {package.current_time} ({package.timezone})\n")
         
+        
+        if package.active_goals:
+            lines.append("Active Goals:")
+            for g in package.active_goals:
+                lines.append(f"- {g.content}")
+            lines.append("")
+
+        if package.active_tasks:
+            lines.append("Important Pending Tasks:")
+            for t in package.active_tasks:
+                lines.append(f"- {t.content}")
+            lines.append("")
         if package.relevant_memories:
             parts.append("Relevant User Memories:")
             for mem in package.relevant_memories:

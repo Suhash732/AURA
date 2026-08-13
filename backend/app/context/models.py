@@ -42,6 +42,8 @@ class ContextPackage(BaseModel):
     timezone: str
     recent_conversation: List[Dict[str, str]] = Field(default_factory=list)
     relevant_memories: List[ContextItem] = Field(default_factory=list)
+    active_tasks: List[ContextItem] = Field(default_factory=list)
+    active_goals: List[ContextItem] = Field(default_factory=list)
     active_context: List[ContextItem] = Field(default_factory=list)
     device_context: Optional[DeviceContext] = None
     user_preferences: Dict[str, Any] = Field(default_factory=dict)

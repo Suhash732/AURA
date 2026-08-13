@@ -14,8 +14,10 @@ app = FastAPI(title="AURA AI Backend", version="1.0.0")
 app.include_router(ai.router)
 app.include_router(orchestrator.router)
 app.include_router(memory.router)
-from app.api.routers import context
+from app.api.routers import context, tasks, goals
 app.include_router(context.router)
+app.include_router(tasks.router)
+app.include_router(goals.router)
 
 class HealthResponse(BaseModel):
     status: str
