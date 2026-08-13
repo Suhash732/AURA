@@ -28,6 +28,12 @@ class CapabilityGateway:
                 execution_id=str(uuid.uuid4()), reason="User confirmation required"
             )
             
+        if cap.client_side:
+            return CapabilityResult(
+                status="client_execution_required", capability=cap.id,
+                execution_id=str(uuid.uuid4())
+            )
+            
         executor, verifier = registry.get_handlers(cap.id)
         execution_id = str(uuid.uuid4())
         
@@ -42,9 +48,6 @@ class CapabilityGateway:
             verif = {"status": "VERIFICATION_ERROR", "error": str(e)}
             
         return CapabilityResult(
-            status="success",
-            capability=cap.id,
-            execution_id=execution_id,
-            data=data,
-            verification=verif
+            status="success", capability=cap.id, execution_id=execution_id,
+            data=data, verification=verif
         )

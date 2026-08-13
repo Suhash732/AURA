@@ -1,5 +1,5 @@
-from pydantic import BaseModel, Field
-from typing import Dict, Any, Callable, Optional
+from pydantic import BaseModel
+from typing import Dict, Any, Optional
 from enum import Enum
 
 class RiskLevel(str, Enum):
@@ -17,6 +17,7 @@ class Capability(BaseModel):
     output_schema: Dict[str, Any]
     enabled: bool = True
     requires_confirmation: bool = False
+    client_side: bool = False
     
 class CapabilityResult(BaseModel):
     status: str
