@@ -1,21 +1,23 @@
-# Development Roadmap
-1. Foundation
-2. Android foundation
-3. Backend foundation
-4. AI provider abstraction
-5. AI orchestrator
-6. Tool system
-7. Voice system
-8. Context engine
-9. Memory system
-10. Tasks
-11. Goals
-12. Android action system
-13. Automation engine
-14. Notifications
-15. Companion system
-16. Supported integrations
-17. Privacy/security hardening
-18. Testing
-19. Optimization
-20. Release preparation
+# AURA V1.0 - Development Roadmap
+
+## Completed Milestones
+- [x] 1. Android Foundation
+- [x] 2. Backend FastAPI Foundation
+- [x] 3. AI Provider Abstraction
+- [x] 4. AI Orchestrator
+- [x] 5. Capability Gateway (Tool system)
+- [x] 6. Android Action Bridge (Real Android capabilities)
+- [x] 7. Personal Memory System
+- [x] 8. Production-Grade Context Engine
+
+## Upcoming Milestones
+- [ ] 9. Voice System (STT / TTS / Wake-word)
+- [ ] 10. Tasks
+- [ ] 11. Goals
+- [ ] 12. Automation Engine
+- [ ] 13. Notifications
+- [ ] 14. Companion Intelligence
+- [ ] 15. Supported Integrations
+- [ ] 16. Privacy & Security Hardening
+- [ ] 17. Production Optimization
+- [ ] 18. Release Preparation

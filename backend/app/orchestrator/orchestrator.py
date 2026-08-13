@@ -6,6 +6,8 @@ from app.capabilities.registry import registry
 from app.capabilities.exceptions import CapabilityError, CapabilityAuthorizationError, CapabilityValidationError
 from app.ai.factory import create_ai_provider
 from app.ai.models import AIRequest, AIMessage, Role, AIToolCall
+from app.context.service import ContextEngineService
+from app.core.database import SessionLocal
 import logging
 import json
 
@@ -28,6 +30,24 @@ class AIOrchestrator:
             CONVERSATIONS[req.conversation_id] = []
         messages = CONVERSATIONS[req.conversation_id]
         
+        # Build Context Engine System Prompt
+        db = SessionLocal()
+        try:
+            context_svc = ContextEngineService(db)
+            
+            recent_msgs = []
+            for m in messages:
+                if m.role in (Role.USER, Role.ASSISTANT):
+                    recent_msgs.append({"role": m.role.value, "content": m.content or ""})
+                    
+            system_context_str = context_svc.build_context(
+                user_id=req.user_id,
+                query=req.message or "",
+                recent_messages=recent_msgs
+            )
+        finally:
+            db.close()
+        
         if req.message:
             messages.append(AIMessage(role=Role.USER, content=req.message))
             
@@ -40,7 +60,8 @@ class AIOrchestrator:
         
         for iteration in range(MAX_TOOL_ITERATIONS):
             ctx.transition_to(OrchestrationState.PLANNING)
-            ai_req = AIRequest(messages=messages, tools=registry.list_capabilities())
+            prompt_messages = [AIMessage(role=Role.SYSTEM, content=system_context_str)] + messages
+            ai_req = AIRequest(messages=prompt_messages, tools=registry.list_capabilities())
             
             ai_res = await self.provider.generate(ai_req)
             
