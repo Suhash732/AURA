@@ -50,13 +50,24 @@ class GoalService:
             if goal.status != "COMPLETED":
                 goal.status = "COMPLETED"
                 goal.completed_at = utc_now()
+                try:
+                    from app.services.automation import AutomationService
+                    AutomationService(self.repo.db).evaluate_goal_completion(goal.id)
+                except Exception as e:
+                    pass
 
     def complete_goal(self, user_id: str, goal_id: str):
         goal = self.repo.get_by_id(goal_id, user_id)
         if not goal: return None
         goal.status = "COMPLETED"
         goal.completed_at = utc_now()
-        return self.repo.update(goal)
+        res = self.repo.update(goal)
+        try:
+            from app.services.automation import AutomationService
+            AutomationService(self.repo.db).evaluate_goal_completion(goal.id)
+        except Exception as e:
+            pass
+        return res
         
     def pause_goal(self, user_id: str, goal_id: str):
         goal = self.repo.get_by_id(goal_id, user_id)

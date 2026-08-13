@@ -398,3 +398,123 @@ registry.register(Capability(
     output_schema={"type": "object"}
 ), exec_goal_delete, verify_op)
 
+
+import json
+
+# --- AUTOMATIONS ---
+def exec_auto_create(args: Dict[str, Any]) -> Dict[str, Any]:
+    with SessionLocal() as db:
+        from app.services.automation import AutomationService
+        from app.schemas.automation import AutomationCreate
+        svc = AutomationService(db)
+        data = AutomationCreate(**args)
+        auto = svc.create_automation(MOCK_USER_ID, data)
+        return {"automation_id": auto.id, "status": "success"}
+
+registry.register(Capability(
+    id="AUTOMATION_CREATE", name="Create Automation", description="Create a new automation.",
+    permission="WRITE_AUTOMATION", risk_level=RiskLevel.MEDIUM,
+    input_schema={"type": "object", "properties": {"name": {"type": "string"}, "trigger_type": {"type": "string"}, "trigger_config": {"type": "object"}, "action_capability_id": {"type": "string"}, "action_arguments": {"type": "object"}}, "required": ["name", "trigger_type", "action_capability_id"]},
+    output_schema={"type": "object"}
+), exec_auto_create, verify_op)
+
+def exec_auto_read(args: Dict[str, Any]) -> Dict[str, Any]:
+    with SessionLocal() as db:
+        from app.services.automation import AutomationService
+        svc = AutomationService(db)
+        auto = svc.get_automation(MOCK_USER_ID, args["id"])
+        return {"automation": {"id": auto.id, "name": auto.name, "status": auto.status} if auto else None}
+
+registry.register(Capability(
+    id="AUTOMATION_READ", name="Read Automation", description="Read an automation.",
+    permission="READ_AUTOMATION", risk_level=RiskLevel.LOW,
+    input_schema={"type": "object", "properties": {"id": {"type": "string"}}, "required": ["id"]},
+    output_schema={"type": "object"}
+), exec_auto_read, verify_op)
+
+def exec_auto_search(args: Dict[str, Any]) -> Dict[str, Any]:
+    with SessionLocal() as db:
+        from app.services.automation import AutomationService
+        svc = AutomationService(db)
+        autos = svc.list_automations(MOCK_USER_ID)
+        return {"automations": [{"id": a.id, "name": a.name, "status": a.status} for a in autos]}
+
+registry.register(Capability(
+    id="AUTOMATION_SEARCH", name="Search Automations", description="Search automations.",
+    permission="READ_AUTOMATION", risk_level=RiskLevel.LOW,
+    input_schema={"type": "object", "properties": {}, "required": []},
+    output_schema={"type": "object"}
+), exec_auto_search, verify_op)
+
+def exec_auto_update(args: Dict[str, Any]) -> Dict[str, Any]:
+    with SessionLocal() as db:
+        from app.services.automation import AutomationService
+        from app.schemas.automation import AutomationUpdate
+        svc = AutomationService(db)
+        data = AutomationUpdate(**args)
+        auto = svc.update_automation(MOCK_USER_ID, args["id"], data)
+        return {"status": "success" if auto else "not_found"}
+
+registry.register(Capability(
+    id="AUTOMATION_UPDATE", name="Update Automation", description="Update an automation.",
+    permission="WRITE_AUTOMATION", risk_level=RiskLevel.MEDIUM,
+    input_schema={"type": "object", "properties": {"id": {"type": "string"}}, "required": ["id"]},
+    output_schema={"type": "object"}
+), exec_auto_update, verify_op)
+
+def exec_auto_enable(args: Dict[str, Any]) -> Dict[str, Any]:
+    with SessionLocal() as db:
+        from app.services.automation import AutomationService
+        svc = AutomationService(db)
+        auto = svc.enable_automation(MOCK_USER_ID, args["id"])
+        return {"status": "success" if auto else "not_found"}
+
+registry.register(Capability(
+    id="AUTOMATION_ENABLE", name="Enable Automation", description="Enable automation.",
+    permission="WRITE_AUTOMATION", risk_level=RiskLevel.MEDIUM,
+    input_schema={"type": "object", "properties": {"id": {"type": "string"}}, "required": ["id"]},
+    output_schema={"type": "object"}
+), exec_auto_enable, verify_op)
+
+def exec_auto_disable(args: Dict[str, Any]) -> Dict[str, Any]:
+    with SessionLocal() as db:
+        from app.services.automation import AutomationService
+        svc = AutomationService(db)
+        auto = svc.disable_automation(MOCK_USER_ID, args["id"])
+        return {"status": "success" if auto else "not_found"}
+
+registry.register(Capability(
+    id="AUTOMATION_DISABLE", name="Disable Automation", description="Disable automation.",
+    permission="WRITE_AUTOMATION", risk_level=RiskLevel.MEDIUM,
+    input_schema={"type": "object", "properties": {"id": {"type": "string"}}, "required": ["id"]},
+    output_schema={"type": "object"}
+), exec_auto_disable, verify_op)
+
+def exec_auto_delete(args: Dict[str, Any]) -> Dict[str, Any]:
+    with SessionLocal() as db:
+        from app.services.automation import AutomationService
+        svc = AutomationService(db)
+        auto = svc.delete_automation(MOCK_USER_ID, args["id"])
+        return {"status": "success" if auto else "not_found"}
+
+registry.register(Capability(
+    id="AUTOMATION_DELETE", name="Delete Automation", description="Delete an automation.",
+    permission="DELETE_AUTOMATION", risk_level=RiskLevel.HIGH, requires_confirmation=True,
+    input_schema={"type": "object", "properties": {"id": {"type": "string"}}, "required": ["id"]},
+    output_schema={"type": "object"}
+), exec_auto_delete, verify_op)
+
+def exec_auto_run(args: Dict[str, Any]) -> Dict[str, Any]:
+    with SessionLocal() as db:
+        from app.services.automation import AutomationService
+        svc = AutomationService(db)
+        auto = svc.execute_manual(MOCK_USER_ID, args["id"])
+        return {"status": "success" if auto else "not_found"}
+
+registry.register(Capability(
+    id="AUTOMATION_RUN", name="Run Automation", description="Run an automation.",
+    permission="WRITE_AUTOMATION", risk_level=RiskLevel.MEDIUM,
+    input_schema={"type": "object", "properties": {"id": {"type": "string"}}, "required": ["id"]},
+    output_schema={"type": "object"}
+), exec_auto_run, verify_op)
+

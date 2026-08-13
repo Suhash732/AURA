@@ -41,7 +41,13 @@ class TaskService:
         if not task: return None
         task.status = "COMPLETED"
         task.completed_at = utc_now()
-        return self.repo.update(task)
+        res = self.repo.update(task)
+        try:
+            from app.services.automation import AutomationService
+            AutomationService(self.repo.db).evaluate_task_completion(task_id)
+        except Exception as e:
+            pass
+        return res
 
     def cancel_task(self, user_id: str, task_id: str):
         task = self.repo.get_by_id(task_id, user_id)

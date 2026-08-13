@@ -8,6 +8,13 @@ import androidx.room.RoomDatabase
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 
+
+val MIGRATION_2_3 = object : Migration(2, 3) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("CREATE TABLE IF NOT EXISTS `automations` (`id` TEXT NOT NULL, `name` TEXT NOT NULL, `description` TEXT, `enabled` INTEGER NOT NULL, `triggerType` TEXT NOT NULL, `triggerConfig` TEXT NOT NULL, `actionCapabilityId` TEXT NOT NULL, `actionArguments` TEXT NOT NULL, `status` TEXT NOT NULL, `nextRunAt` TEXT, `lastRunAt` TEXT, `lastResult` TEXT, `runCount` INTEGER NOT NULL, `failureCount` INTEGER NOT NULL, `executionState` TEXT NOT NULL, PRIMARY KEY(`id`))")
+    }
+}
+
 val MIGRATION_1_2 = object : Migration(1, 2) {
     override fun migrate(db: SupportSQLiteDatabase) {
         db.execSQL("CREATE TABLE IF NOT EXISTS `tasks` (`id` TEXT NOT NULL, `title` TEXT NOT NULL, `description` TEXT, `status` TEXT NOT NULL, `priority` TEXT NOT NULL, `dueAt` TEXT, `goalId` TEXT, PRIMARY KEY(`id`))")
@@ -16,11 +23,12 @@ val MIGRATION_1_2 = object : Migration(1, 2) {
 }
 
 
-@Database(entities = [MemoryEntity::class, TaskEntity::class, GoalEntity::class], version = 2, exportSchema = false)
+@Database(entities = [MemoryEntity::class, TaskEntity::class, GoalEntity::class, AutomationEntity::class], version = 3, exportSchema = false)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun memoryDao(): MemoryDao
     abstract fun taskDao(): TaskDao
     abstract fun goalDao(): GoalDao
+    abstract fun automationDao(): AutomationDao
 
     companion object {
         @Volatile

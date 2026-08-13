@@ -15,6 +15,12 @@ class ContextFormatter:
                 lines.append(f"- {g.content}")
             lines.append("")
 
+        if package.active_automations:
+            lines.append("Active Automations:")
+            for a in package.active_automations:
+                lines.append(f"- {a.content}")
+            lines.append("")
+
         if package.active_tasks:
             lines.append("Important Pending Tasks:")
             for t in package.active_tasks:

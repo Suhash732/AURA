@@ -23,6 +23,7 @@ import androidx.lifecycle.ViewModelProvider
 import com.aura.ai.ui.voice.VoiceScreen
 import com.aura.ai.ui.tasks.TaskScreen
 import com.aura.ai.ui.goals.GoalScreen
+import com.aura.ai.ui.automation.AutomationScreen
 
 import com.aura.ai.ui.voice.VoiceViewModel
 
@@ -43,7 +44,7 @@ class MainActivity : ComponentActivity() {
                     color = MaterialTheme.colorScheme.background
                 ) {
                     var selectedTab by remember { mutableStateOf(0) }
-                    val tabs = listOf("Voice", "Tasks", "Goals", "Memory", "Debug")
+                    val tabs = listOf("Voice", "Tasks", "Goals", "Automations", "Memory", "Debug")
 
                     Column(modifier = Modifier.fillMaxSize()) {
                         TabRow(selectedTabIndex = selectedTab) {
@@ -69,8 +70,9 @@ class MainActivity : ComponentActivity() {
                             }
                             1 -> TaskScreen()
                             2 -> GoalScreen()
-                            3 -> MemoryScreen(memoryRepository)
-                            4 -> DebugScreen(this@MainActivity)
+                            3 -> AutomationScreen()
+                            4 -> MemoryScreen(memoryRepository)
+                            5 -> DebugScreen(this@MainActivity)
                         }
                     }
                 }

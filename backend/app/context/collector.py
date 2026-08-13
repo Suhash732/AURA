@@ -5,6 +5,7 @@ from app.context.models import ContextPackage, ContextItem, ContextSource, Conte
 from app.services.memory import MemoryService
 from app.services.task import TaskService
 from app.services.goal import GoalService
+from app.services.automation import AutomationService
 from app.context.relevance import RelevanceScorer
 from app.core.config import settings
 from sqlalchemy.orm import Session
@@ -71,5 +72,15 @@ class ContextCollector:
                 metadata={"status": g.status, "progress": g.current_value, "target": g.target_value}
             ) for g in goals[:settings.CONTEXT_MAX_GOAL_ITEMS]]
             pkg.context_metadata["items_selected"] += len(pkg.active_goals)
+            
+            auto_svc = AutomationService(db)
+            autos = [a for a in auto_svc.list_automations(user_id) if a.enabled]
+            pkg.context_metadata["items_considered"] += len(autos)
+            pkg.active_automations = [ContextItem(
+                id=a.id, source=ContextSource.AUTOMATION, content=f"{a.name} - {a.trigger_type}",
+                relevance_score=1.0, priority=ContextPriority.NORMAL, timestamp=a.updated_at,
+                metadata={"status": a.status, "next_run": a.next_run_at}
+            ) for a in autos[:5]]
+            pkg.context_metadata["items_selected"] += len(pkg.active_automations)
             
         return pkg
