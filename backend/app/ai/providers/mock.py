@@ -1,12 +1,62 @@
 from app.ai.provider import AIProvider
-from app.ai.models import AIRequest, AIResponse
+from app.ai.models import AIRequest, AIResponse, AIToolCall
+import uuid
 
 class MockAIProvider(AIProvider):
     async def generate(self, request: AIRequest) -> AIResponse:
+        last_msg = None
+        for msg in reversed(request.messages):
+            if msg.role == "user":
+                last_msg = msg.content
+                break
+                
+        if not last_msg or (request.messages and request.messages[-1].role == "tool"):
+            content = "Mock AI response."
+            if request.messages and request.messages[-1].role == "tool":
+                tool_res = request.messages[-1].content or ""
+                if "denied" in tool_res.lower():
+                    content = "I could not perform that action due to missing permissions."
+                elif "fail" in tool_res.lower() or "error" in tool_res.lower():
+                    content = "The action failed to verify or execute."
+                else:
+                    content = "Action completed successfully."
+            
+            return AIResponse(
+                content=content,
+                provider="mock",
+                model="mock-model",
+                finish_reason="stop",
+                usage={"prompt_tokens": 10, "completion_tokens": 5, "total_tokens": 15}
+            )
+
+        lower_msg = last_msg.lower()
+        tool_calls = None
+        finish_reason = "stop"
+        content = None
+        
+        if "set my alarm" in lower_msg:
+            tool_calls = [AIToolCall(id=str(uuid.uuid4()), name="mock_set_alarm", arguments={"hour": 5, "minute": 0})]
+            finish_reason = "tool_calls"
+        elif "remind me" in lower_msg:
+            tool_calls = [AIToolCall(id=str(uuid.uuid4()), name="mock_create_task", arguments={"title": "Study machine learning", "due_time": "19:00"})]
+            finish_reason = "tool_calls"
+        elif "remember" in lower_msg:
+            tool_calls = [AIToolCall(id=str(uuid.uuid4()), name="mock_save_memory", arguments={"fact": "User prefers morning workouts", "confidence": 0.95})]
+            finish_reason = "tool_calls"
+        elif "unknown tool" in lower_msg:
+            tool_calls = [AIToolCall(id=str(uuid.uuid4()), name="delete_everything", arguments={})]
+            finish_reason = "tool_calls"
+        elif "invalid argument" in lower_msg:
+            tool_calls = [AIToolCall(id=str(uuid.uuid4()), name="mock_set_alarm", arguments={"hour": "tomorrow", "minute": 0})]
+            finish_reason = "tool_calls"
+        else:
+            content = "Mock AI response."
+
         return AIResponse(
-            content="Mock AI response.",
+            content=content,
+            tool_calls=tool_calls,
             provider="mock",
             model="mock-model",
-            finish_reason="stop",
+            finish_reason=finish_reason,
             usage={"prompt_tokens": 10, "completion_tokens": 5, "total_tokens": 15}
         )
