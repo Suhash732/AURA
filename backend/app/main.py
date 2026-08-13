@@ -1,13 +1,19 @@
 from fastapi import FastAPI
 from pydantic import BaseModel
-from app.api.routers import ai, orchestrator
+from app.api.routers import ai, orchestrator, memory
+from app.core.database import engine, Base
 import logging
 
 logging.basicConfig(level=logging.INFO)
 
+# Create database tables
+Base.metadata.create_all(bind=engine)
+
 app = FastAPI(title="AURA AI Backend", version="1.0.0")
+
 app.include_router(ai.router)
 app.include_router(orchestrator.router)
+app.include_router(memory.router)
 
 class HealthResponse(BaseModel):
     status: str

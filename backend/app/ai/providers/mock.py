@@ -40,14 +40,20 @@ class MockAIProvider(AIProvider):
         elif "remind me" in lower_msg:
             tool_calls = [AIToolCall(id=str(uuid.uuid4()), name="TASK_CREATE", arguments={"title": "Study machine learning", "due_time": "19:00"})]
             finish_reason = "tool_calls"
-        elif "remember" in lower_msg:
-            tool_calls = [AIToolCall(id=str(uuid.uuid4()), name="MEMORY_WRITE", arguments={"fact": "User prefers morning workouts", "confidence": 0.95})]
-            finish_reason = "tool_calls"
         elif "unknown tool" in lower_msg:
             tool_calls = [AIToolCall(id=str(uuid.uuid4()), name="DELETE_EVERYTHING", arguments={})]
             finish_reason = "tool_calls"
         elif "invalid argument" in lower_msg:
             tool_calls = [AIToolCall(id=str(uuid.uuid4()), name="ANDROID_ALARM_CREATE", arguments={"hour": "tomorrow", "minute": 0})]
+            finish_reason = "tool_calls"
+        elif "favorite language is python" in lower_msg:
+            tool_calls = [AIToolCall(id=str(uuid.uuid4()), name="MEMORY_WRITE", arguments={"fact": "User's favorite programming language is Python", "category": "PREFERENCE"})]
+            finish_reason = "tool_calls"
+        elif "what is my favorite language" in lower_msg:
+            tool_calls = [AIToolCall(id=str(uuid.uuid4()), name="MEMORY_SEARCH", arguments={"query": "favorite language", "categories": ["PREFERENCE"]})]
+            finish_reason = "tool_calls"
+        elif "forget everything" in lower_msg:
+            tool_calls = [AIToolCall(id=str(uuid.uuid4()), name="MEMORY_DELETE_ALL", arguments={})]
             finish_reason = "tool_calls"
         else:
             content = "Mock AI response."

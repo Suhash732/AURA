@@ -14,6 +14,10 @@ import android.content.pm.PackageManager
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 
+import com.aura.ai.data.AppDatabase
+import com.aura.ai.data.MemoryRepository
+import com.aura.ai.ui.memory.MemoryScreen
+
 class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -21,13 +25,34 @@ class MainActivity : ComponentActivity() {
         
         ActionRegistry.register(AlarmAction())
         
+        val database = AppDatabase.getDatabase(this)
+        val memoryRepository = MemoryRepository(database.memoryDao())
+        
         setContent {
             MaterialTheme {
                 Surface(
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background
                 ) {
-                    DebugScreen(this)
+                    var selectedTab by remember { mutableStateOf(0) }
+                    val tabs = listOf("Debug", "Memory")
+
+                    Column(modifier = Modifier.fillMaxSize()) {
+                        TabRow(selectedTabIndex = selectedTab) {
+                            tabs.forEachIndexed { index, title ->
+                                Tab(
+                                    selected = selectedTab == index,
+                                    onClick = { selectedTab = index },
+                                    text = { Text(title) }
+                                )
+                            }
+                        }
+                        
+                        when (selectedTab) {
+                            0 -> DebugScreen(this@MainActivity)
+                            1 -> MemoryScreen(memoryRepository)
+                        }
+                    }
                 }
             }
         }
