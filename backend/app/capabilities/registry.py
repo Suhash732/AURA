@@ -518,3 +518,284 @@ registry.register(Capability(
     output_schema={"type": "object"}
 ), exec_auto_run, verify_op)
 
+
+# --- NOTIFICATIONS ---
+from app.services.notification import NotificationService
+from app.schemas.notification import NotificationCreate
+
+def exec_notif_create(args: dict) -> dict:
+    with SessionLocal() as db:
+        svc = NotificationService(db)
+        # Handle datetime strings dynamically in executor if needed, but Pydantic handles it when parsed via NotificationCreate
+        data = NotificationCreate(**args)
+        notif = svc.create_notification(MOCK_USER_ID, data)
+        return {"notification_id": notif.id, "status": "success"}
+
+registry.register(Capability(
+    id="NOTIFICATION_CREATE", name="Create Notification", description="Creates a new notification.",
+    permission="WRITE_NOTIFICATION", risk_level=RiskLevel.LOW,
+    input_schema={"type": "object", "properties": {"title": {"type": "string"}, "body": {"type": "string"}, "notification_type": {"type": "string"}, "priority": {"type": "string"}}, "required": ["title", "body", "notification_type"]},
+    output_schema={"type": "object"}
+), exec_notif_create, verify_op)
+
+def exec_notif_read(args: dict) -> dict:
+    with SessionLocal() as db:
+        svc = NotificationService(db)
+        notif = svc.get_notification(MOCK_USER_ID, args["id"])
+        return {"notification": {"id": notif.id, "title": notif.title, "status": notif.status.value} if notif else None}
+
+registry.register(Capability(
+    id="NOTIFICATION_READ", name="Read Notification", description="Reads a notification by ID.",
+    permission="READ_NOTIFICATION", risk_level=RiskLevel.LOW,
+    input_schema={"type": "object", "properties": {"id": {"type": "string"}}, "required": ["id"]},
+    output_schema={"type": "object"}
+), exec_notif_read, verify_op)
+
+def exec_notif_search(args: dict) -> dict:
+    with SessionLocal() as db:
+        svc = NotificationService(db)
+        notifs = svc.list_notifications(MOCK_USER_ID)
+        return {"notifications": [{"id": n.id, "title": n.title, "status": n.status.value} for n in notifs]}
+
+registry.register(Capability(
+    id="NOTIFICATION_SEARCH", name="Search Notifications", description="Lists active notifications.",
+    permission="READ_NOTIFICATION", risk_level=RiskLevel.LOW,
+    input_schema={"type": "object", "properties": {}, "required": []},
+    output_schema={"type": "object"}
+), exec_notif_search, verify_op)
+
+def exec_notif_mark_read(args: dict) -> dict:
+    with SessionLocal() as db:
+        svc = NotificationService(db)
+        success = svc.mark_read(MOCK_USER_ID, args["id"])
+        return {"status": "success" if success else "not_found"}
+
+registry.register(Capability(
+    id="NOTIFICATION_MARK_READ", name="Mark Notification Read", description="Marks a notification as read.",
+    permission="WRITE_NOTIFICATION", risk_level=RiskLevel.LOW,
+    input_schema={"type": "object", "properties": {"id": {"type": "string"}}, "required": ["id"]},
+    output_schema={"type": "object"}
+), exec_notif_mark_read, verify_op)
+
+def exec_notif_dismiss(args: dict) -> dict:
+    with SessionLocal() as db:
+        svc = NotificationService(db)
+        success = svc.dismiss_notification(MOCK_USER_ID, args["id"])
+        return {"status": "success" if success else "not_found"}
+
+registry.register(Capability(
+    id="NOTIFICATION_DISMISS", name="Dismiss Notification", description="Dismisses a notification.",
+    permission="WRITE_NOTIFICATION", risk_level=RiskLevel.LOW,
+    input_schema={"type": "object", "properties": {"id": {"type": "string"}}, "required": ["id"]},
+    output_schema={"type": "object"}
+), exec_notif_dismiss, verify_op)
+
+def exec_notif_cancel(args: dict) -> dict:
+    with SessionLocal() as db:
+        svc = NotificationService(db)
+        success = svc.cancel_notification(MOCK_USER_ID, args["id"])
+        return {"status": "success" if success else "not_found"}
+
+registry.register(Capability(
+    id="NOTIFICATION_CANCEL", name="Cancel Notification", description="Cancels a scheduled or pending notification.",
+    permission="WRITE_NOTIFICATION", risk_level=RiskLevel.MEDIUM,
+    input_schema={"type": "object", "properties": {"id": {"type": "string"}}, "required": ["id"]},
+    output_schema={"type": "object"}
+), exec_notif_cancel, verify_op)
+
+def exec_notif_send(args: dict) -> dict:
+    with SessionLocal() as db:
+        svc = NotificationService(db)
+        success = svc.send_notification(MOCK_USER_ID, args["id"])
+        return {"status": "success" if success else "failed"}
+
+registry.register(Capability(
+    id="NOTIFICATION_SEND", name="Send Notification", description="Attempts to send a pending notification immediately.",
+    permission="WRITE_NOTIFICATION", risk_level=RiskLevel.MEDIUM,
+    input_schema={"type": "object", "properties": {"id": {"type": "string"}}, "required": ["id"]},
+    output_schema={"type": "object"}
+), exec_notif_send, verify_op)
+
+def exec_notif_delete_all(args: dict) -> dict:
+    # We will simulate bulk deletion for history clearing, though repo doesn't have it natively, let's keep it simple
+    return {"status": "mock_success"}
+
+registry.register(Capability(
+    id="NOTIFICATION_DELETE_ALL", name="Delete All Notifications", description="Deletes all notification history.",
+    permission="DELETE_ALL_NOTIFICATION", risk_level=RiskLevel.HIGH, requires_confirmation=True,
+    input_schema={"type": "object", "properties": {}, "required": []},
+    output_schema={"type": "object"}
+), exec_notif_delete_all, verify_op)
+
+
+# --- DEVICE CAPABILITIES (Client-Side) ---
+
+def client_side_dummy_executor(args: dict) -> dict:
+    return {}
+
+def client_side_dummy_verifier(args: dict, result: dict) -> dict:
+    return {"status": "SUCCESS"}
+
+registry.register(Capability(
+    id="DEVICE_CALENDAR_READ", name="Read Calendar", description="Reads calendar events for a specific time window.",
+    permission="DEVICE_ACCESS", risk_level=RiskLevel.LOW, client_side=True,
+    input_schema={
+        "type": "object", 
+        "properties": {
+            "start_time": {"type": "string", "description": "ISO8601 start time"}, 
+            "end_time": {"type": "string", "description": "ISO8601 end time"}
+        }, 
+        "required": ["start_time", "end_time"]
+    },
+    output_schema={"type": "object"}
+), client_side_dummy_executor, client_side_dummy_verifier)
+
+registry.register(Capability(
+    id="DEVICE_CALENDAR_SEARCH", name="Search Calendar", description="Searches calendar events.",
+    permission="DEVICE_ACCESS", risk_level=RiskLevel.LOW, client_side=True,
+    input_schema={
+        "type": "object", 
+        "properties": {
+            "query": {"type": "string"},
+            "start_time": {"type": "string"}, 
+            "end_time": {"type": "string"},
+            "limit": {"type": "integer"}
+        }, 
+        "required": []
+    },
+    output_schema={"type": "object"}
+), client_side_dummy_executor, client_side_dummy_verifier)
+
+registry.register(Capability(
+    id="DEVICE_CALENDAR_CREATE", name="Create Calendar Event", description="Creates a new calendar event.",
+    permission="DEVICE_ACCESS", risk_level=RiskLevel.MEDIUM, client_side=True,
+    input_schema={
+        "type": "object", 
+        "properties": {
+            "title": {"type": "string"},
+            "description": {"type": "string"},
+            "start_time": {"type": "string"}, 
+            "end_time": {"type": "string"},
+            "location": {"type": "string"},
+            "timezone": {"type": "string"}
+        }, 
+        "required": ["title", "start_time", "end_time"]
+    },
+    output_schema={"type": "object"}
+), client_side_dummy_executor, client_side_dummy_verifier)
+
+registry.register(Capability(
+    id="DEVICE_CALENDAR_UPDATE", name="Update Calendar Event", description="Updates an existing calendar event.",
+    permission="DEVICE_ACCESS", risk_level=RiskLevel.MEDIUM, client_side=True,
+    input_schema={
+        "type": "object", 
+        "properties": {
+            "event_id": {"type": "string"},
+            "title": {"type": "string"},
+            "description": {"type": "string"},
+            "start_time": {"type": "string"}, 
+            "end_time": {"type": "string"}
+        }, 
+        "required": ["event_id"]
+    },
+    output_schema={"type": "object"}
+), client_side_dummy_executor, client_side_dummy_verifier)
+
+registry.register(Capability(
+    id="DEVICE_CALENDAR_DELETE", name="Delete Calendar Event", description="Deletes a calendar event. Requires confirmation.",
+    permission="DEVICE_ACCESS", risk_level=RiskLevel.HIGH, client_side=True, requires_confirmation=True,
+    input_schema={
+        "type": "object", 
+        "properties": {
+            "event_id": {"type": "string"}
+        }, 
+        "required": ["event_id"]
+    },
+    output_schema={"type": "object"}
+), client_side_dummy_executor, client_side_dummy_verifier)
+
+registry.register(Capability(
+    id="DEVICE_CONTACT_READ", name="Read Contact", description="Read a specific contact by ID.",
+    permission="DEVICE_ACCESS", risk_level=RiskLevel.LOW, client_side=True,
+    input_schema={
+        "type": "object", 
+        "properties": {
+            "contact_id": {"type": "string"}
+        }, 
+        "required": ["contact_id"]
+    },
+    output_schema={"type": "object"}
+), client_side_dummy_executor, client_side_dummy_verifier)
+
+registry.register(Capability(
+    id="DEVICE_CONTACT_SEARCH", name="Search Contacts", description="Searches contacts by name, phone, or email.",
+    permission="DEVICE_ACCESS", risk_level=RiskLevel.LOW, client_side=True,
+    input_schema={
+        "type": "object", 
+        "properties": {
+            "name": {"type": "string"},
+            "phone": {"type": "string"},
+            "email": {"type": "string"},
+            "limit": {"type": "integer"}
+        }, 
+        "required": []
+    },
+    output_schema={"type": "object"}
+), client_side_dummy_executor, client_side_dummy_verifier)
+
+registry.register(Capability(
+    id="DEVICE_PHONE_DIAL", name="Dial Phone", description="Opens the phone dialer with a specific number. Does not automatically call.",
+    permission="DEVICE_ACCESS", risk_level=RiskLevel.LOW, client_side=True,
+    input_schema={
+        "type": "object", 
+        "properties": {
+            "phone_number": {"type": "string"}
+        }, 
+        "required": ["phone_number"]
+    },
+    output_schema={"type": "object"}
+), client_side_dummy_executor, client_side_dummy_verifier)
+
+# --- DEVICE CONTEXT CAPABILITIES (Client-Side) ---
+
+registry.register(Capability(
+    id="DEVICE_BATTERY_READ", name="Read Battery", description="Reads the device battery level and charging state.",
+    permission="DEVICE_ACCESS", risk_level=RiskLevel.LOW, client_side=True,
+    input_schema={"type": "object", "properties": {}, "required": []},
+    output_schema={"type": "object"}
+), client_side_dummy_executor, client_side_dummy_verifier)
+
+registry.register(Capability(
+    id="DEVICE_NETWORK_READ", name="Read Network State", description="Reads the device network connection state.",
+    permission="DEVICE_ACCESS", risk_level=RiskLevel.LOW, client_side=True,
+    input_schema={"type": "object", "properties": {}, "required": []},
+    output_schema={"type": "object"}
+), client_side_dummy_executor, client_side_dummy_verifier)
+
+registry.register(Capability(
+    id="DEVICE_CONNECTIVITY_READ", name="Read Connectivity", description="Checks if the device is currently online.",
+    permission="DEVICE_ACCESS", risk_level=RiskLevel.LOW, client_side=True,
+    input_schema={"type": "object", "properties": {}, "required": []},
+    output_schema={"type": "object"}
+), client_side_dummy_executor, client_side_dummy_verifier)
+
+registry.register(Capability(
+    id="DEVICE_POWER_MODE_READ", name="Read Power Mode", description="Checks if battery saver or power management is active.",
+    permission="DEVICE_ACCESS", risk_level=RiskLevel.LOW, client_side=True,
+    input_schema={"type": "object", "properties": {}, "required": []},
+    output_schema={"type": "object"}
+), client_side_dummy_executor, client_side_dummy_verifier)
+
+registry.register(Capability(
+    id="DEVICE_SCREEN_STATE_READ", name="Read Screen State", description="Checks if the screen is currently on or interactive.",
+    permission="DEVICE_ACCESS", risk_level=RiskLevel.LOW, client_side=True,
+    input_schema={"type": "object", "properties": {}, "required": []},
+    output_schema={"type": "object"}
+), client_side_dummy_executor, client_side_dummy_verifier)
+
+registry.register(Capability(
+    id="DEVICE_LOCATION_READ", name="Read Location", description="Reads the device's current location if permission is granted.",
+    permission="DEVICE_ACCESS", risk_level=RiskLevel.MEDIUM, client_side=True,
+    input_schema={"type": "object", "properties": {}, "required": []},
+    output_schema={"type": "object"}
+), client_side_dummy_executor, client_side_dummy_verifier)

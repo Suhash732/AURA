@@ -5,6 +5,8 @@ import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
 import retrofit2.http.Body
 import retrofit2.http.POST
+import retrofit2.http.GET
+import retrofit2.http.Path
 
 // Request DTO matching backend OrchestratorRequest
 data class OrchestratorRequestDto(
@@ -30,9 +32,45 @@ data class OrchestratorResponseDto(
     @SerializedName("metadata") val metadata: Map<String, Any>?
 )
 
+data class NotificationListResponse(val notifications: List<NotificationResponse>)
+data class NotificationResponse(
+    val id: String,
+    val title: String,
+    val body: String,
+    val notification_type: String,
+    val priority: String,
+    val status: String,
+    val is_active: Boolean,
+    val created_at: String
+)
+
+data class DeviceRegistrationRequestDto(
+    @SerializedName("device_id") val deviceId: String,
+    @SerializedName("fcm_token") val fcmToken: String,
+    @SerializedName("platform") val platform: String = "android",
+    @SerializedName("app_version") val appVersion: String = "1.0"
+)
+
+data class DeviceRegistrationResponseDto(
+    @SerializedName("device_id") val deviceId: String,
+    @SerializedName("registered") val registered: Boolean
+)
+
 interface AuraApiService {
     @POST("/ai/converse")
     suspend fun converse(@Body request: OrchestratorRequestDto): OrchestratorResponseDto
+
+    @GET("/notifications")
+    suspend fun listNotifications(): NotificationListResponse
+
+    @POST("/notifications/{id}/read")
+    suspend fun markNotificationRead(@Path("id") id: String)
+    
+    @POST("/notifications/{id}/dismiss")
+    suspend fun dismissNotification(@Path("id") id: String)
+
+    @POST("/devices/register")
+    suspend fun registerDevice(@Body request: DeviceRegistrationRequestDto): DeviceRegistrationResponseDto
 }
 
 object AuraApiClient {

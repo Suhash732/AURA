@@ -3,10 +3,10 @@ from typing import Optional
 from datetime import datetime
 
 class GoalCreate(BaseModel):
-    title: str = Field(..., min_length=1)
-    description: Optional[str] = None
+    title: str = Field(..., min_length=1, max_length=255)
+    description: Optional[str] = Field(None, max_length=2000)
     target_value: Optional[float] = None
-    unit: Optional[str] = None
+    unit: Optional[str] = Field(None, max_length=50)
     deadline: Optional[datetime] = None
 
     @validator('target_value')
@@ -16,10 +16,10 @@ class GoalCreate(BaseModel):
         return v
 
 class GoalUpdate(BaseModel):
-    title: Optional[str] = Field(None, min_length=1)
-    description: Optional[str] = None
+    title: Optional[str] = Field(None, min_length=1, max_length=255)
+    description: Optional[str] = Field(None, max_length=2000)
     target_value: Optional[float] = None
-    unit: Optional[str] = None
+    unit: Optional[str] = Field(None, max_length=50)
     deadline: Optional[datetime] = None
 
     @validator('target_value')

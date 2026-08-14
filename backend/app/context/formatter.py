@@ -10,22 +10,39 @@ class ContextFormatter:
         
         
         if package.active_goals:
-            lines.append("Active Goals:")
+            parts.append("Active Goals:")
             for g in package.active_goals:
-                lines.append(f"- {g.content}")
-            lines.append("")
+                parts.append(f"- {g.content}")
+            parts.append("")
 
         if package.active_automations:
-            lines.append("Active Automations:")
+            parts.append("Active Automations:")
             for a in package.active_automations:
-                lines.append(f"- {a.content}")
-            lines.append("")
+                parts.append(f"- {a.content}")
+            parts.append("")
 
         if package.active_tasks:
-            lines.append("Important Pending Tasks:")
+            parts.append("Important Pending Tasks:")
             for t in package.active_tasks:
-                lines.append(f"- {t.content}")
-            lines.append("")
+                parts.append(f"- {t.content}")
+            parts.append("")
+
+        if package.device_context:
+            parts.append("Device Context Snapshot:")
+            parts.append(f"- Timestamp: {package.device_context.timestamp}")
+            if package.device_context.battery:
+                b = package.device_context.battery
+                parts.append(f"- Battery: {b.percentage}%, Charging: {b.charging}, Type: {b.charging_type}, Saver: {b.battery_saver_enabled}")
+            if package.device_context.network:
+                n = package.device_context.network
+                parts.append(f"- Network: {n.transport}, Wi-Fi: {n.wifi_connected}, Cellular: {n.cellular_connected}, Online: {n.validated}, Metered: {n.metered}")
+            if package.device_context.connectivity:
+                parts.append(f"- Connectivity State: {package.device_context.connectivity.state}")
+            if package.device_context.power_mode:
+                parts.append(f"- Power Mode: Battery Saver Enabled = {package.device_context.power_mode.battery_saver_enabled}")
+            if package.device_context.screen:
+                parts.append(f"- Screen: Interactive = {package.device_context.screen.interactive}, Screen On = {package.device_context.screen.screen_on}")
+            parts.append("")
         if package.relevant_memories:
             parts.append("Relevant User Memories:")
             for mem in package.relevant_memories:

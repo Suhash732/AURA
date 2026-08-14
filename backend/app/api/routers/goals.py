@@ -3,13 +3,11 @@ from sqlalchemy.orm import Session
 from app.core.database import get_db
 from app.schemas.goal import GoalCreate, GoalUpdate, GoalProgressUpdate, GoalResponse
 from app.services.goal import GoalService
+from app.api.dependencies import get_current_user_id
 from typing import List
 
 router = APIRouter(prefix="/goals", tags=["goals"])
 
-# MOCK USER ID
-def get_current_user_id() -> str:
-    return "demo-user"
 
 def get_goal_service(db: Session = Depends(get_db)) -> GoalService:
     return GoalService(db)

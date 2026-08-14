@@ -3,3 +3,5 @@ uvicorn>=0.29.0
 pydantic>=2.6.4
 sqlalchemy>=2.0.29
 pydantic-settings
+
+firebase-admin==6.5.0

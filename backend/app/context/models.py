@@ -26,12 +26,36 @@ class ContextItem(BaseModel):
     timestamp: Optional[float] = None
     metadata: Dict[str, Any] = Field(default_factory=dict)
 
-class DeviceContext(BaseModel):
-    battery_level: Optional[int] = None
-    charging: Optional[bool] = None
-    network_status: Optional[str] = None
-    location: Optional[str] = None
-    foreground_app: Optional[str] = None
+class BatterySnapshot(BaseModel):
+    percentage: int
+    charging: bool
+    charging_type: str = "NONE"
+    battery_saver_enabled: bool = False
+
+class NetworkSnapshot(BaseModel):
+    transport: str = "UNKNOWN"
+    wifi_connected: bool = False
+    cellular_connected: bool = False
+    validated: bool = False
+    metered: bool = False
+
+class ConnectivitySnapshot(BaseModel):
+    state: str = "UNKNOWN"
+
+class PowerModeSnapshot(BaseModel):
+    battery_saver_enabled: bool = False
+
+class ScreenSnapshot(BaseModel):
+    interactive: bool = True
+    screen_on: bool = True
+
+class DeviceContextSnapshot(BaseModel):
+    timestamp: str
+    battery: Optional[BatterySnapshot] = None
+    network: Optional[NetworkSnapshot] = None
+    connectivity: Optional[ConnectivitySnapshot] = None
+    power_mode: Optional[PowerModeSnapshot] = None
+    screen: Optional[ScreenSnapshot] = None
 
 class ContextPackage(BaseModel):
     request_id: Optional[str] = None
@@ -46,6 +70,6 @@ class ContextPackage(BaseModel):
     active_goals: List[ContextItem] = Field(default_factory=list)
     active_automations: List[ContextItem] = Field(default_factory=list)
     active_context: List[ContextItem] = Field(default_factory=list)
-    device_context: Optional[DeviceContext] = None
+    device_context: Optional[DeviceContextSnapshot] = None
     user_preferences: Dict[str, Any] = Field(default_factory=dict)
     context_metadata: Dict[str, Any] = Field(default_factory=dict)

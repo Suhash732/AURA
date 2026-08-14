@@ -24,10 +24,20 @@ import com.aura.ai.ui.voice.VoiceScreen
 import com.aura.ai.ui.tasks.TaskScreen
 import com.aura.ai.ui.goals.GoalScreen
 import com.aura.ai.ui.automation.AutomationScreen
+import com.aura.ai.ui.notifications.NotificationScreen
+import com.aura.ai.notifications.AuraNotificationManager
+import android.os.Build
 
 import com.aura.ai.ui.voice.VoiceViewModel
 
 class MainActivity : ComponentActivity() {
+
+    private val requestPermissionLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { isGranted: Boolean ->
+        // Handle if needed
+    }
+
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -44,7 +54,7 @@ class MainActivity : ComponentActivity() {
                     color = MaterialTheme.colorScheme.background
                 ) {
                     var selectedTab by remember { mutableStateOf(0) }
-                    val tabs = listOf("Voice", "Tasks", "Goals", "Automations", "Memory", "Debug")
+                    val tabs = listOf("Voice", "Tasks", "Goals", "Automations", "Notifs", "Memory", "Debug")
 
                     Column(modifier = Modifier.fillMaxSize()) {
                         TabRow(selectedTabIndex = selectedTab) {
@@ -71,8 +81,9 @@ class MainActivity : ComponentActivity() {
                             1 -> TaskScreen()
                             2 -> GoalScreen()
                             3 -> AutomationScreen()
-                            4 -> MemoryScreen(memoryRepository)
-                            5 -> DebugScreen(this@MainActivity)
+                            4 -> NotificationScreen()
+                            5 -> MemoryScreen(memoryRepository)
+                            6 -> DebugScreen(this@MainActivity)
                         }
                     }
                 }

@@ -1,5 +1,8 @@
 from app.repositories.task import TaskRepository
 from app.models.task import TaskModel, utc_now
+from app.services.notification import NotificationService
+from app.schemas.notification import NotificationCreate
+from app.models.notification import NotificationType, NotificationPriority
 from app.schemas.task import TaskCreate, TaskUpdate
 from sqlalchemy.orm import Session
 

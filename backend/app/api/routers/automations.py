@@ -4,12 +4,11 @@ from app.core.database import get_db
 from app.schemas.automation import AutomationCreate, AutomationUpdate, AutomationResponse, TriggerConfig
 from app.services.automation import AutomationService
 from app.automation.triggers import calculate_next_run
+from app.api.dependencies import get_current_user_id
 from typing import List
 
 router = APIRouter(prefix="/automations", tags=["automations"])
 
-def get_current_user_id() -> str:
-    return "demo-user"
 
 def get_automation_service(db: Session = Depends(get_db)) -> AutomationService:
     return AutomationService(db)

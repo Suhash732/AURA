@@ -20,3 +20,4 @@ def get_db():
         db.close()
 
 from app.models.automation import AutomationModel
+from app.models.notification import NotificationModel

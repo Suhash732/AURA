@@ -1,5 +1,8 @@
 from app.repositories.automation import AutomationRepository
 from app.models.automation import AutomationModel, utc_now
+from app.services.notification import NotificationService
+from app.schemas.notification import NotificationCreate
+from app.models.notification import NotificationType, NotificationPriority
 from app.schemas.automation import AutomationCreate, AutomationUpdate
 from app.automation.triggers import calculate_next_run
 from app.capabilities.registry import registry
@@ -112,6 +115,21 @@ class AutomationService:
             auto.last_run_at = utc_now()
             auto.execution_state = "PENDING"
             self.repo.update(auto)
+            
+            # Milestone 13: Optional Notification result
+            try:
+                notif_svc = NotificationService(self.repo.db)
+                req = NotificationCreate(
+                    title=f"Automation: {auto.name}",
+                    body="Execution " + ("Failed" if auto.status == "FAILED" else "Succeeded"),
+                    notification_type=NotificationType.AUTOMATION_RESULT,
+                    priority=NotificationPriority.DEFAULT if auto.status != "FAILED" else NotificationPriority.HIGH,
+                    dedupe_key=f"auto:{auto.id}:{auto.last_run_at.isoformat()}"
+                )
+                notif_svc.create_notification(auto.user_id, req)
+            except Exception as e:
+                pass # Don't crash automation execution if notification fails
+
 
     def execute_manual(self, user_id: str, auto_id: str):
         auto = self.repo.get_by_id(auto_id, user_id)

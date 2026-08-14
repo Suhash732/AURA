@@ -22,7 +22,7 @@ class AIOrchestrator:
         self.provider = create_ai_provider()
         self.gateway = CapabilityGateway()
         
-    async def converse(self, req: OrchestratorRequest) -> OrchestratorResponse:
+    async def converse(self, req: OrchestratorRequest, user_id: str) -> OrchestratorResponse:
         ctx = OrchestratorContext(req.conversation_id)
         ctx.transition_to(OrchestrationState.UNDERSTANDING)
         
@@ -40,10 +40,15 @@ class AIOrchestrator:
                 if m.role in (Role.USER, Role.ASSISTANT):
                     recent_msgs.append({"role": m.role.value, "content": m.content or ""})
                     
+            device_context_raw = None
+            if req.metadata and "device_context" in req.metadata:
+                device_context_raw = req.metadata["device_context"]
+
             system_context_str = context_svc.build_context(
-                user_id=req.user_id,
+                user_id=user_id,
                 query=req.message or "",
-                recent_messages=recent_msgs
+                recent_messages=recent_msgs,
+                device_context_raw=device_context_raw
             )
         finally:
             db.close()
@@ -84,7 +89,7 @@ class AIOrchestrator:
                     ctx.transition_to(OrchestrationState.AUTHORIZING)
                     ctx.transition_to(OrchestrationState.EXECUTING)
                     
-                    res = self.gateway.execute_capability(req.user_id, tool_call.name, tool_call.arguments)
+                    res = self.gateway.execute_capability(user_id, tool_call.name, tool_call.arguments)
                     
                     if res.status == "client_execution_required":
                         client_calls.append(tool_call)

@@ -3,13 +3,11 @@ from sqlalchemy.orm import Session
 from app.core.database import get_db
 from app.schemas.task import TaskCreate, TaskUpdate, TaskResponse
 from app.services.task import TaskService
+from app.api.dependencies import get_current_user_id
 from typing import List
 
 router = APIRouter(prefix="/tasks", tags=["tasks"])
 
-# MOCK USER ID
-def get_current_user_id() -> str:
-    return "demo-user"
 
 def get_task_service(db: Session = Depends(get_db)) -> TaskService:
     return TaskService(db)

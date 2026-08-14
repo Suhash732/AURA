@@ -3,18 +3,18 @@ from typing import Optional
 from datetime import datetime
 
 class TaskCreate(BaseModel):
-    title: str = Field(..., min_length=1)
-    description: Optional[str] = None
-    priority: str = "MEDIUM"
+    title: str = Field(..., min_length=1, max_length=255)
+    description: Optional[str] = Field(None, max_length=2000)
+    priority: str = Field("MEDIUM", max_length=20)
     due_at: Optional[datetime] = None
-    goal_id: Optional[str] = None
+    goal_id: Optional[str] = Field(None, max_length=36)
 
 class TaskUpdate(BaseModel):
-    title: Optional[str] = Field(None, min_length=1)
-    description: Optional[str] = None
-    priority: Optional[str] = None
+    title: Optional[str] = Field(None, min_length=1, max_length=255)
+    description: Optional[str] = Field(None, max_length=2000)
+    priority: Optional[str] = Field(None, max_length=20)
     due_at: Optional[datetime] = None
-    goal_id: Optional[str] = None
+    goal_id: Optional[str] = Field(None, max_length=36)
 
 class TaskResponse(BaseModel):
     id: str

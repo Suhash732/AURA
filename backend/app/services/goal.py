@@ -1,5 +1,8 @@
 from app.repositories.goal import GoalRepository
 from app.models.goal import GoalModel, utc_now
+from app.services.notification import NotificationService
+from app.schemas.notification import NotificationCreate
+from app.models.notification import NotificationType, NotificationPriority
 from app.schemas.goal import GoalCreate, GoalUpdate, GoalProgressUpdate
 from sqlalchemy.orm import Session
 

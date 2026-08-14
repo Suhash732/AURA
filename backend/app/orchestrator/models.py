@@ -21,10 +21,9 @@ class ToolResultInput(BaseModel):
     result: Dict[str, Any]
 
 class OrchestratorRequest(BaseModel):
-    user_id: str
-    conversation_id: str
-    message: Optional[str] = None
-    tool_results: Optional[List[ToolResultInput]] = None
+    conversation_id: str = Field(..., max_length=100)
+    message: Optional[str] = Field(None, max_length=4000)
+    tool_results: Optional[List[ToolResultInput]] = Field(None, max_items=10)
     metadata: Optional[Dict[str, Any]] = Field(default_factory=dict)
 
 class OrchestratorResponse(BaseModel):

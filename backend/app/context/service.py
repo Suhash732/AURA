@@ -15,9 +15,9 @@ class ContextEngineService:
         self.collector = ContextCollector(self.memory_service)
         self.formatter = ContextFormatter()
 
-    def build_context(self, user_id: str, query: str, recent_messages: List[Dict[str, str]], mock_datetime: Optional[datetime.datetime] = None) -> str:
+    def build_context(self, user_id: str, query: str, recent_messages: List[Dict[str, str]], mock_datetime: Optional[datetime.datetime] = None, device_context_raw: Optional[Dict] = None) -> str:
         try:
-            package = self.collector.build_context(user_id, query, recent_messages, mock_datetime)
+            package = self.collector.build_context(user_id, query, recent_messages, mock_datetime, device_context_raw)
             logger.info(f"Context package built for {user_id}. Selected {package.context_metadata.get('items_selected', 0)} items.")
             return self.formatter.format(package)
         except Exception as e:
