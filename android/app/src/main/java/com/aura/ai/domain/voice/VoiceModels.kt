@@ -1,6 +1,8 @@
 package com.aura.ai.domain.voice
 
 enum class VoiceState {
+    STARTING,
+    LISTENING_READY,
     IDLE,
     WAKE_WORD_MONITORING,
     WAKE_WORD_DETECTED,
@@ -17,3 +19,4 @@ data class VoiceError(
     val message: String,
     val canRetry: Boolean = true
 )
+

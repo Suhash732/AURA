@@ -7,6 +7,6 @@ data class VoiceConfig(
     val conversationIdleTimeoutMs: Long = 120000L,
     
     // Config mechanism for wake-word provider selection
-    // Current options: "mock", "porcupine"
-    val wakeWordProvider: String = "porcupine"
+    // Current options: "mock", "porcupine", "speech"
+    val wakeWordProvider: String = "speech"
 )

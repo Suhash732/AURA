@@ -9,6 +9,7 @@ object WakeWordDetectorFactory {
         return when (providerName.lowercase()) {
             "mock" -> MockWakeWordDetector()
             "porcupine" -> PorcupineWakeWordDetector(context)
+            "speech" -> AndroidSpeechWakeWordDetector(context)
             else -> {
                 Log.w("WakeWordFactory", "Unknown provider: $providerName, falling back to mock but this shouldn't happen in prod.")
                 MockWakeWordDetector() // Still keeping fallback for safe defaults if config is somehow completely mangled, but porcupine should be explicit.

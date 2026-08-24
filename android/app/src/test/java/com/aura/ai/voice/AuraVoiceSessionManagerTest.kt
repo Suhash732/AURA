@@ -30,6 +30,8 @@ class AuraVoiceSessionManagerTest {
         io.mockk.every { android.util.Log.e(any<String>(), any<String>()) } returns 0
         io.mockk.every { android.util.Log.w(any<String>(), any<String>()) } returns 0
         io.mockk.every { android.util.Log.d(any<String>(), any<String>()) } returns 0
+        io.mockk.every { mockContext.getSystemService(Context.ALARM_SERVICE) } returns mockk<android.app.AlarmManager>(relaxed = true)
+        io.mockk.every { mockContext.applicationContext } returns mockContext
     }
 
     @After

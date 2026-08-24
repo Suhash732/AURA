@@ -77,6 +77,7 @@ dependencies {
     // Lifecycle & ViewModel Compose
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.8.4")
     implementation("androidx.compose.material3:material3")
+    implementation("androidx.compose.material:material-icons-extended")
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.8.0")
     testImplementation("io.mockk:mockk:1.13.10")
@@ -93,4 +94,9 @@ dependencies {
 
     // Picovoice Porcupine
     implementation("ai.picovoice:porcupine-android:3.0.0")
+}
+
+
+ksp {
+    arg("room.schemaLocation", "$projectDir/schemas")
 }

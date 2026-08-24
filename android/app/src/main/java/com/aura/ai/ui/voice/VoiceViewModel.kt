@@ -25,6 +25,10 @@ class VoiceViewModel(private val context: Context) : ViewModel() {
     val error: StateFlow<VoiceError?> = sessionManager.error
     val handsFreeEnabled: StateFlow<Boolean> = sessionManager.handsFreeEnabled
 
+    fun setTranscriptionInterceptor(interceptor: ((String) -> Unit)?) {
+        sessionManager.transcriptionInterceptor = interceptor
+    }
+
     private var voiceService: AuraVoiceService? = null
     private var isBound = false
 
@@ -62,8 +66,9 @@ class VoiceViewModel(private val context: Context) : ViewModel() {
 
     fun onMicrophoneTap() {
         when (voiceState.value) {
-            VoiceState.IDLE, VoiceState.WAKE_WORD_MONITORING, VoiceState.ERROR, VoiceState.STOPPED, VoiceState.TIMEOUT -> sessionManager.startListening()
-            VoiceState.LISTENING -> sessionManager.stopSession()
+            VoiceState.IDLE, VoiceState.ERROR, VoiceState.STOPPED, VoiceState.TIMEOUT, VoiceState.WAKE_WORD_MONITORING -> 
+                sessionManager.startListening()
+            VoiceState.STARTING, VoiceState.LISTENING_READY, VoiceState.LISTENING -> sessionManager.stopSession()
             VoiceState.SPEAKING -> sessionManager.bargeIn()
             else -> {}
         }
@@ -71,6 +76,12 @@ class VoiceViewModel(private val context: Context) : ViewModel() {
 
     fun onStopTap() {
         sessionManager.stopSession()
+    }
+    
+    fun onTextWakeWordEntered() {
+        if (voiceState.value == VoiceState.IDLE || voiceState.value == VoiceState.WAKE_WORD_MONITORING) {
+            sessionManager.startListening()
+        }
     }
     
     // For Development/Testing only
@@ -88,5 +99,17 @@ class VoiceViewModel(private val context: Context) : ViewModel() {
             context.unbindService(connection)
             isBound = false
         }
+    }
+
+    fun onResume() {
+        if (voiceState.value == VoiceState.WAKE_WORD_MONITORING) {
+            // Force recreation of the recognizer since the OS may have killed it while cached
+            sessionManager.wakeWordDetector.stop()
+            sessionManager.wakeWordDetector.start()
+        }
+    }
+    
+    fun clearTranscriptionInterceptor() {
+        sessionManager.transcriptionInterceptor = null
     }
 }

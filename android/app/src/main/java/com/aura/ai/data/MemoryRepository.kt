@@ -18,7 +18,10 @@ class MemoryRepository(private val dao: MemoryDao) {
             importance = importance,
             createdAt = now,
             updatedAt = now,
-            isExplicit = isExplicit
+            isExplicit = isExplicit,
+            normalizedContent = fact.lowercase(),
+            isDeleted = false,
+            metadataJson = null
         )
         dao.insertMemory(mem)
     }

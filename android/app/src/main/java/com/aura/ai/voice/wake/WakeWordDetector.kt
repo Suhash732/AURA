@@ -10,7 +10,7 @@ interface WakeWordDetector {
     fun setListener(listener: Listener?)
     
     interface Listener {
-        fun onWakeWordDetected()
+        fun onWakeWordDetected(commandPortion: String? = null)
         fun onError(error: String)
     }
 }

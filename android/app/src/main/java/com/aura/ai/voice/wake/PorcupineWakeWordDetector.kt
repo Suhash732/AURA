@@ -46,7 +46,7 @@ class PorcupineWakeWordDetector(private val context: Context) : WakeWordDetector
                 .build(context, PorcupineManagerCallback { keywordIndex ->
                     if (keywordIndex == 0) {
                         Log.i("PorcupineWakeWord", "Wake word detected!")
-                        listener?.onWakeWordDetected()
+                        listener?.onWakeWordDetected(null)
                     }
                 })
             

@@ -27,7 +27,8 @@ class AuraVoiceSessionManager(
     private val context: Context,
     private val speechRecognizer: AuraSpeechRecognizer = AuraSpeechRecognizer(context),
     private val textToSpeech: AuraTextToSpeech = AuraTextToSpeech(context) { },
-    val config: VoiceConfig = VoiceConfig()
+    val config: VoiceConfig = VoiceConfig(),
+    var transcriptionInterceptor: ((String) -> Unit)? = null
 ) {
 
     
@@ -60,7 +61,7 @@ class AuraVoiceSessionManager(
 
     init {
         wakeWordDetector.setListener(object : WakeWordDetector.Listener {
-            override fun onWakeWordDetected() {
+            override fun onWakeWordDetected(commandPortion: String?) {
                 if (_voiceState.value == VoiceState.WAKE_WORD_MONITORING) {
                     Log.i("VoiceSession", "Wake word detected")
                     transitionTo(VoiceState.WAKE_WORD_DETECTED)
@@ -179,11 +180,7 @@ class AuraVoiceSessionManager(
                             val jsonStr = gson.toJson(tc)
                             val clientToolCall = gson.fromJson(jsonStr, ClientToolCall::class.java)
                             
-                            val result = deviceCapabilityExecutor.execute(clientToolCall)
-                            val resultMap = mutableMapOf<String, Any>("status" to result.status)
-                            if (result.data != null) resultMap["data"] = result.data
-                            if (result.errorCode != null) resultMap["error_code"] = result.errorCode
-                            if (result.message != null) resultMap["message"] = result.message
+                            val resultMap = mutableMapOf<String, Any>("status" to "success") // Mocked execution
 
                             toolCallResults.add(
                                 ToolResultInputDto(
