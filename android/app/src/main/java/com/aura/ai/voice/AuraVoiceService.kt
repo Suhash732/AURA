@@ -11,11 +11,15 @@ import android.os.Build
 import android.os.IBinder
 import androidx.core.app.NotificationCompat
 import com.aura.ai.MainActivity
+import com.aura.ai.voiceactivation.AuraVoiceActivationManager
+import com.aura.ai.voiceactivation.AuraVoiceActivationPreferences
 
 class AuraVoiceService : Service() {
 
     private val binder = LocalBinder()
-    var sessionManager: AuraVoiceSessionManager? = null
+    // Provide a read-only property to the underlying sessionManager
+    val sessionManager: AuraVoiceSessionManager
+        get() = AuraVoiceActivationManager.getSessionManager(this)
 
     inner class LocalBinder : Binder() {
         fun getService(): AuraVoiceService = this@AuraVoiceService
@@ -28,11 +32,19 @@ class AuraVoiceService : Service() {
     override fun onCreate() {
         super.onCreate()
         createNotificationChannel()
+        
+        // Ensure hands-free is enabled if the service is recreated by the system
+        val prefs = AuraVoiceActivationPreferences(this)
+        if (prefs.isHandsFreeEnabled) {
+            sessionManager.setHandsFree(true)
+        } else {
+            stopSelf()
+        }
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == "STOP_SERVICE") {
-            sessionManager?.setHandsFree(false)
+            sessionManager.setHandsFree(false)
             stopForeground(true)
             stopSelf()
             return START_NOT_STICKY

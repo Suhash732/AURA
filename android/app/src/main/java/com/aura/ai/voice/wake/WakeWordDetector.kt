@@ -9,6 +9,8 @@ interface WakeWordDetector {
     
     fun setListener(listener: Listener?)
     
+    fun processTranscript(transcript: String): Boolean = false
+    
     interface Listener {
         fun onWakeWordDetected(commandPortion: String? = null)
         fun onError(error: String)

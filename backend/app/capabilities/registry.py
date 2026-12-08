@@ -178,8 +178,8 @@ def exec_task_create(args: Dict[str, Any]) -> Dict[str, Any]:
         return {"task": task.id, "status": "success"}
 
 registry.register(Capability(
-    id="TASK_CREATE", name="Create Task", description="Create a new task.",
-    permission="WRITE_TASK", risk_level=RiskLevel.MEDIUM,
+    id="ANDROID_TODO_CREATE", name="Create Task", description="Create a new task.",
+    permission="WRITE_TASK", risk_level=RiskLevel.MEDIUM, client_side=True,
     input_schema={"type": "object", "properties": {"title": {"type": "string"}, "description": {"type": "string"}, "priority": {"type": "string"}, "due_at": {"type": "string"}, "goal_id": {"type": "string"}}, "required": ["title"]},
     output_schema={"type": "object"}
 ), exec_task_create, verify_op)
@@ -219,7 +219,7 @@ def exec_task_update(args: Dict[str, Any]) -> Dict[str, Any]:
 
 registry.register(Capability(
     id="TASK_UPDATE", name="Update Task", description="Update a task.",
-    permission="WRITE_TASK", risk_level=RiskLevel.MEDIUM,
+    permission="WRITE_TASK", risk_level=RiskLevel.MEDIUM, client_side=True,
     input_schema={"type": "object", "properties": {"id": {"type": "string"}, "title": {"type": "string"}, "description": {"type": "string"}, "priority": {"type": "string"}, "due_at": {"type": "string"}}, "required": ["id"]},
     output_schema={"type": "object"}
 ), exec_task_update, verify_op)
@@ -232,7 +232,7 @@ def exec_task_complete(args: Dict[str, Any]) -> Dict[str, Any]:
 
 registry.register(Capability(
     id="TASK_COMPLETE", name="Complete Task", description="Complete a task.",
-    permission="WRITE_TASK", risk_level=RiskLevel.MEDIUM,
+    permission="WRITE_TASK", risk_level=RiskLevel.MEDIUM, client_side=True,
     input_schema={"type": "object", "properties": {"id": {"type": "string"}}, "required": ["id"]},
     output_schema={"type": "object"}
 ), exec_task_complete, verify_op)
@@ -245,7 +245,7 @@ def exec_task_cancel(args: Dict[str, Any]) -> Dict[str, Any]:
 
 registry.register(Capability(
     id="TASK_CANCEL", name="Cancel Task", description="Cancel a task.",
-    permission="WRITE_TASK", risk_level=RiskLevel.MEDIUM,
+    permission="WRITE_TASK", risk_level=RiskLevel.MEDIUM, client_side=True,
     input_schema={"type": "object", "properties": {"id": {"type": "string"}}, "required": ["id"]},
     output_schema={"type": "object"}
 ), exec_task_cancel, verify_op)
@@ -650,6 +650,50 @@ registry.register(Capability(
     output_schema={"type": "object"}
 ), client_side_dummy_executor, client_side_dummy_verifier)
 
+# --- DEVICE CONTEXT CAPABILITIES (Client-Side) ---
+
+registry.register(Capability(
+    id="DEVICE_BATTERY_READ", name="Read Battery", description="Reads the device battery level and charging state.",
+    permission="DEVICE_ACCESS", risk_level=RiskLevel.LOW, client_side=True,
+    input_schema={"type": "object", "properties": {}, "required": []},
+    output_schema={"type": "object"}
+), client_side_dummy_executor, client_side_dummy_verifier)
+
+registry.register(Capability(
+    id="DEVICE_NETWORK_READ", name="Read Network State", description="Reads the device network connection state.",
+    permission="DEVICE_ACCESS", risk_level=RiskLevel.LOW, client_side=True,
+    input_schema={"type": "object", "properties": {}, "required": []},
+    output_schema={"type": "object"}
+), client_side_dummy_executor, client_side_dummy_verifier)
+
+registry.register(Capability(
+    id="DEVICE_CONNECTIVITY_READ", name="Read Connectivity", description="Checks if the device is currently online.",
+    permission="DEVICE_ACCESS", risk_level=RiskLevel.LOW, client_side=True,
+    input_schema={"type": "object", "properties": {}, "required": []},
+    output_schema={"type": "object"}
+), client_side_dummy_executor, client_side_dummy_verifier)
+
+registry.register(Capability(
+    id="DEVICE_POWER_MODE_READ", name="Read Power Mode", description="Checks if battery saver or power management is active.",
+    permission="DEVICE_ACCESS", risk_level=RiskLevel.LOW, client_side=True,
+    input_schema={"type": "object", "properties": {}, "required": []},
+    output_schema={"type": "object"}
+), client_side_dummy_executor, client_side_dummy_verifier)
+
+registry.register(Capability(
+    id="DEVICE_SCREEN_STATE_READ", name="Read Screen State", description="Checks if the screen is currently on or interactive.",
+    permission="DEVICE_ACCESS", risk_level=RiskLevel.LOW, client_side=True,
+    input_schema={"type": "object", "properties": {}, "required": []},
+    output_schema={"type": "object"}
+), client_side_dummy_executor, client_side_dummy_verifier)
+
+registry.register(Capability(
+    id="DEVICE_LOCATION_READ", name="Read Location", description="Reads the device's current location if permission is granted.",
+    permission="DEVICE_ACCESS", risk_level=RiskLevel.MEDIUM, client_side=True,
+    input_schema={"type": "object", "properties": {}, "required": []},
+    output_schema={"type": "object"}
+), client_side_dummy_executor, client_side_dummy_verifier)
+
 registry.register(Capability(
     id="DEVICE_CALENDAR_SEARCH", name="Search Calendar", description="Searches calendar events.",
     permission="DEVICE_ACCESS", risk_level=RiskLevel.LOW, client_side=True,
@@ -744,7 +788,7 @@ registry.register(Capability(
 ), client_side_dummy_executor, client_side_dummy_verifier)
 
 registry.register(Capability(
-    id="DEVICE_PHONE_DIAL", name="Dial Phone", description="Opens the phone dialer with a specific number. Does not automatically call.",
+    id="ANDROID_PHONE_DIAL", name="Dial Phone", description="Opens the phone dialer with a specific number. Does not automatically call.",
     permission="DEVICE_ACCESS", risk_level=RiskLevel.LOW, client_side=True,
     input_schema={
         "type": "object", 
@@ -753,6 +797,50 @@ registry.register(Capability(
         }, 
         "required": ["phone_number"]
     },
+    output_schema={"type": "object"}
+), client_side_dummy_executor, client_side_dummy_verifier)
+
+# --- DEVICE CONTEXT CAPABILITIES (Client-Side) ---
+
+registry.register(Capability(
+    id="DEVICE_BATTERY_READ", name="Read Battery", description="Reads the device battery level and charging state.",
+    permission="DEVICE_ACCESS", risk_level=RiskLevel.LOW, client_side=True,
+    input_schema={"type": "object", "properties": {}, "required": []},
+    output_schema={"type": "object"}
+), client_side_dummy_executor, client_side_dummy_verifier)
+
+registry.register(Capability(
+    id="DEVICE_NETWORK_READ", name="Read Network State", description="Reads the device network connection state.",
+    permission="DEVICE_ACCESS", risk_level=RiskLevel.LOW, client_side=True,
+    input_schema={"type": "object", "properties": {}, "required": []},
+    output_schema={"type": "object"}
+), client_side_dummy_executor, client_side_dummy_verifier)
+
+registry.register(Capability(
+    id="DEVICE_CONNECTIVITY_READ", name="Read Connectivity", description="Checks if the device is currently online.",
+    permission="DEVICE_ACCESS", risk_level=RiskLevel.LOW, client_side=True,
+    input_schema={"type": "object", "properties": {}, "required": []},
+    output_schema={"type": "object"}
+), client_side_dummy_executor, client_side_dummy_verifier)
+
+registry.register(Capability(
+    id="DEVICE_POWER_MODE_READ", name="Read Power Mode", description="Checks if battery saver or power management is active.",
+    permission="DEVICE_ACCESS", risk_level=RiskLevel.LOW, client_side=True,
+    input_schema={"type": "object", "properties": {}, "required": []},
+    output_schema={"type": "object"}
+), client_side_dummy_executor, client_side_dummy_verifier)
+
+registry.register(Capability(
+    id="DEVICE_SCREEN_STATE_READ", name="Read Screen State", description="Checks if the screen is currently on or interactive.",
+    permission="DEVICE_ACCESS", risk_level=RiskLevel.LOW, client_side=True,
+    input_schema={"type": "object", "properties": {}, "required": []},
+    output_schema={"type": "object"}
+), client_side_dummy_executor, client_side_dummy_verifier)
+
+registry.register(Capability(
+    id="DEVICE_LOCATION_READ", name="Read Location", description="Reads the device's current location if permission is granted.",
+    permission="DEVICE_ACCESS", risk_level=RiskLevel.MEDIUM, client_side=True,
+    input_schema={"type": "object", "properties": {}, "required": []},
     output_schema={"type": "object"}
 ), client_side_dummy_executor, client_side_dummy_verifier)
 

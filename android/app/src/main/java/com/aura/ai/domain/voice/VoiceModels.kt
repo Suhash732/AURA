@@ -12,11 +12,12 @@ enum class VoiceState {
     BARGE_IN,
     STOPPED,
     TIMEOUT,
-    ERROR
+    ERROR,
+    COMPLETED,
+    CANCELLED
 }
 
 data class VoiceError(
     val message: String,
     val canRetry: Boolean = true
 )
-

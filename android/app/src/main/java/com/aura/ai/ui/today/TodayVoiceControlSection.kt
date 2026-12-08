@@ -1,4 +1,3 @@
-
 package com.aura.ai.ui.today
 
 import android.Manifest
@@ -7,22 +6,19 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.*
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import com.aura.ai.domain.voice.VoiceState
 import com.aura.ai.ui.components.AuraMicButton
-import com.aura.ai.ui.components.AuraStatusIndicator
-import com.aura.ai.ui.components.AuraVisualCenter
-import com.aura.ai.ui.theme.AuraMotion
 import com.aura.ai.ui.theme.AuraSpacing
 import com.aura.ai.ui.voice.VoiceViewModel
-import com.aura.ai.voice.wake.TextWakeParser
 
 @Composable
 fun TodayVoiceControlSection(voiceViewModel: VoiceViewModel) {
@@ -40,53 +36,79 @@ fun TodayVoiceControlSection(voiceViewModel: VoiceViewModel) {
     }
 
     Card(
-        modifier = Modifier.fillMaxWidth().padding(vertical = AuraSpacing.sm),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = AuraSpacing.md, vertical = AuraSpacing.md),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+        shape = RoundedCornerShape(28.dp)
     ) {
-        Column(
-            modifier = Modifier.fillMaxWidth().padding(AuraSpacing.lg),
-            horizontalAlignment = Alignment.CenterHorizontally
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 24.dp, vertical = 16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            val statusColor = if (state == VoiceState.ERROR) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
-            val statusText = when(state) {
-                VoiceState.IDLE -> "Ready"
-                VoiceState.WAKE_WORD_MONITORING -> "Listening for wake word..."
-                VoiceState.LISTENING -> "Listening"
-                VoiceState.PROCESSING -> "Processing"
-                VoiceState.SPEAKING -> "Speaking"
-                VoiceState.ERROR -> "Error"
-                else -> "Ready"
-            }
-            
-            AuraStatusIndicator(text = statusText, color = statusColor)
-            Spacer(modifier = Modifier.height(AuraSpacing.md))
-            
-            AuraVisualCenter(state = state)
-            
-            Spacer(modifier = Modifier.height(AuraSpacing.md))
-            
-            AnimatedVisibility(
-                visible = transcription.isNotEmpty(),
-                enter = fadeIn() + slideInVertically(initialOffsetY = { 20 }),
-                exit = fadeOut()
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(end = 16.dp)
             ) {
+                val statusColor = if (state == VoiceState.ERROR) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
+                val statusText = when(state) {
+                    VoiceState.IDLE -> "Tap the microphone to speak"
+                    VoiceState.STARTING -> "Starting microphone..."
+                    VoiceState.LISTENING -> "Listening..."
+                    VoiceState.PROCESSING -> "Processing your request..."
+                    VoiceState.COMPLETED -> "Command completed"
+                    VoiceState.ERROR -> "Try again"
+                    VoiceState.CANCELLED -> "Cancelled"
+                    VoiceState.WAKE_WORD_MONITORING -> "Listening for wake word..."
+                    VoiceState.SPEAKING -> "Speaking..."
+                    else -> "Tap the microphone to speak"
+                }
+
                 Text(
-                    text = transcription,
-                    style = MaterialTheme.typography.titleMedium,
-                    textAlign = TextAlign.Center,
-                    color = MaterialTheme.colorScheme.onBackground,
-                    modifier = Modifier.padding(bottom = AuraSpacing.md)
+                    text = statusText,
+                    style = MaterialTheme.typography.labelLarge,
+                    color = statusColor
                 )
+
+                AnimatedVisibility(
+                    visible = transcription.isNotEmpty() && (state == VoiceState.LISTENING || state == VoiceState.PROCESSING || state == VoiceState.COMPLETED),
+                    enter = fadeIn() + slideInVertically(initialOffsetY = { 10 }),
+                    exit = fadeOut()
+                ) {
+                    Text(
+                        text = transcription,
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(top = 4.dp)
+                    )
+                }
+
+                if (state == VoiceState.ERROR && error != null) {
+                    Text(
+                        text = error!!.message,
+                        color = MaterialTheme.colorScheme.error,
+                        style = MaterialTheme.typography.bodyMedium,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(top = 4.dp)
+                    )
+                }
             }
-            
+
             AuraMicButton(
                 onClick = {
                     val hasPermission = ContextCompat.checkSelfPermission(
                         context, Manifest.permission.RECORD_AUDIO
                     ) == PackageManager.PERMISSION_GRANTED
                     if (hasPermission) {
-                        if (state == VoiceState.LISTENING || state == VoiceState.SPEAKING || state == VoiceState.PROCESSING) {
+                        if (state == VoiceState.LISTENING || state == VoiceState.STARTING || state == VoiceState.PROCESSING) {
                             voiceViewModel.onStopTap()
                         } else {
                             voiceViewModel.onMicrophoneTap()
@@ -95,19 +117,9 @@ fun TodayVoiceControlSection(voiceViewModel: VoiceViewModel) {
                         micPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
                     }
                 },
-                isListening = state == VoiceState.LISTENING || state == VoiceState.WAKE_WORD_MONITORING || state == VoiceState.BARGE_IN,
+                isListening = state == VoiceState.LISTENING || state == VoiceState.WAKE_WORD_MONITORING || state == VoiceState.BARGE_IN || state == VoiceState.STARTING,
                 isProcessing = state == VoiceState.PROCESSING
             )
-            
-            if (state == VoiceState.ERROR && error != null) {
-                Spacer(modifier = Modifier.height(AuraSpacing.sm))
-                Text(
-                    text = error!!.message,
-                    color = MaterialTheme.colorScheme.error,
-                    style = MaterialTheme.typography.bodyMedium,
-                    textAlign = TextAlign.Center
-                )
-            }
         }
     }
 }

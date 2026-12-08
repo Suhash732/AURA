@@ -68,7 +68,7 @@ class FinanceCommandParserTest {
     fun testParseDelete() {
         val variations = listOf(
             "Delete my last expense",
-            "Undo my last expense",
+            
             "Remove the 100 food expense",
             "Delete the petrol transaction from today"
         )
@@ -77,6 +77,15 @@ class FinanceCommandParserTest {
             assertNotNull("Failed on: $v", result)
             assertEquals("Failed on: $v", "ANDROID_FINANCE_DELETE_TRANSACTION", result?.name)
         }
+    }
+
+
+    @Test
+    fun testParseUndo() {
+        val v = "Undo my last expense"
+        val result = FinanceCommandParser.parse(v, v.lowercase())
+        assertNotNull("Failed on: $v", result)
+        assertEquals("Failed on: $v", "ANDROID_FINANCE_UNDO", result?.name)
     }
 
     @Test

@@ -94,7 +94,7 @@ class CalendarTodayCapabilityHandler(private val context: Context) : DeviceCapab
         android.util.Log.i("AURA_VOICE_PIPELINE", "CALENDAR_EVENTS_FOUND count=${events.size}")
 
         if (events.isEmpty()) {
-            return ClientActionResult("success", data = mapOf("message" to "You have no calendar events today."))
+            return ClientActionResult("success", message = "You have no calendar events today.")
         }
 
         val eventListStr = if (events.size == 1) {
@@ -109,6 +109,6 @@ class CalendarTodayCapabilityHandler(private val context: Context) : DeviceCapab
         val eventCountWord = if (events.size == 1) "1 event" else "${events.size} events"
         val message = "You have $eventCountWord today. $eventListStr."
 
-        return ClientActionResult("success", data = mapOf("message" to message))
+        return ClientActionResult("success", message = message)
     }
 }

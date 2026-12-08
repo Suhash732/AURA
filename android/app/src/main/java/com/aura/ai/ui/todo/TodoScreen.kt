@@ -1,4 +1,3 @@
-
 package com.aura.ai.ui.todo
 
 import androidx.compose.animation.AnimatedVisibility
@@ -7,7 +6,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material.icons.outlined.CheckCircleOutline
 import androidx.compose.material3.*
@@ -44,7 +42,7 @@ fun TodoScreen(
 
     LaunchedEffect(voiceState) {
         if (activeVoiceScreen && (voiceState == com.aura.ai.domain.voice.VoiceState.IDLE || voiceState == com.aura.ai.domain.voice.VoiceState.STOPPED || voiceState == com.aura.ai.domain.voice.VoiceState.TIMEOUT || voiceState == com.aura.ai.domain.voice.VoiceState.ERROR)) {
-            kotlinx.coroutines.delay(1500) // Keep overlay up slightly longer so user sees final state
+            kotlinx.coroutines.delay(1500)
             if (voiceState == com.aura.ai.domain.voice.VoiceState.IDLE || voiceState == com.aura.ai.domain.voice.VoiceState.STOPPED || voiceState == com.aura.ai.domain.voice.VoiceState.TIMEOUT || voiceState == com.aura.ai.domain.voice.VoiceState.ERROR) {
                 activeVoiceScreen = false
             }
@@ -54,7 +52,7 @@ fun TodoScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("To-Do") },
+                title = { Text("To-Do", style = MaterialTheme.typography.headlineMedium) },
                 actions = {
                     IconButton(onClick = { showClearCompleted = true }) {
                         Icon(Icons.Default.MoreVert, contentDescription = "Clear completed tasks")
@@ -63,13 +61,14 @@ fun TodoScreen(
             )
         },
         floatingActionButton = {
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(16.dp),
+            Column(
+                horizontalAlignment = Alignment.End,
+                verticalArrangement = Arrangement.spacedBy(16.dp),
                 modifier = Modifier
                     .padding(horizontal = 16.dp)
                     .imePadding()
             ) {
-                FloatingActionButton(
+                SmallFloatingActionButton(
                     onClick = {
                         voiceViewModel.setTranscriptionInterceptor { text ->
                             val txt = text.trim().lowercase()
@@ -88,9 +87,13 @@ fun TodoScreen(
                     Icon(Icons.Default.Mic, contentDescription = "Add task by voice")
                 }
                 
-                FloatingActionButton(onClick = { showAddDialog = true }) {
-                    Icon(Icons.Default.Add, contentDescription = "Add task")
-                }
+                ExtendedFloatingActionButton(
+                    onClick = { showAddDialog = true },
+                    icon = { Icon(Icons.Default.Add, contentDescription = "Add task") },
+                    text = { Text("Add Task") },
+                    containerColor = MaterialTheme.colorScheme.primaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                )
             }
         }
     ) { paddingValues ->
@@ -98,9 +101,9 @@ fun TodoScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(paddingValues)
-                .padding(horizontal = 24.dp)
+                .padding(horizontal = 16.dp)
         ) {
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(4.dp))
             DateNavigationHeader(
                 selectedDate = selectedDate,
                 onPrev = { viewModel.previousDay() },
@@ -108,7 +111,7 @@ fun TodoScreen(
                 onToday = { viewModel.goToToday() }
             )
 
-            Spacer(modifier = Modifier.height(24.dp))
+            Spacer(modifier = Modifier.height(16.dp))
             
             TodoProgressSection(todos)
 
@@ -118,29 +121,32 @@ fun TodoScreen(
             val completedTodos = todos.filter { it.isCompleted }
 
             if (todos.isEmpty()) {
-                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                Box(modifier = Modifier.fillMaxSize().padding(bottom = 80.dp), contentAlignment = Alignment.Center) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Icon(Icons.Outlined.CheckCircleOutline, contentDescription = null, modifier = Modifier.size(48.dp), tint = MaterialTheme.colorScheme.primary)
+                        Icon(
+                            imageVector = Icons.Outlined.CheckCircleOutline, 
+                            contentDescription = null, 
+                            modifier = Modifier.size(64.dp), 
+                            tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.6f)
+                        )
                         Spacer(modifier = Modifier.height(16.dp))
-                        Text("Nothing planned yet", style = MaterialTheme.typography.titleMedium)
+                        Text("No tasks planned yet", style = MaterialTheme.typography.titleLarge)
                         Spacer(modifier = Modifier.height(8.dp))
-                        Text("Add something you'd like to accomplish today.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Spacer(modifier = Modifier.height(24.dp))
-                        Button(onClick = { showAddDialog = true }) {
-                            Icon(Icons.Default.Add, contentDescription = null)
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text("Add a task")
-                        }
+                        Text(
+                            "Add something you'd like to accomplish today.", 
+                            style = MaterialTheme.typography.bodyMedium, 
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
                     }
                 }
             } else {
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(bottom = 100.dp) // space for FAB
+                    contentPadding = PaddingValues(bottom = 120.dp) // space for FABs
                 ) {
                     if (activeTodos.isNotEmpty()) {
                         item {
-                            Text("ACTIVE TASKS", style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(vertical = 12.dp))
+                            Text("ACTIVE TASKS", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(vertical = 8.dp, horizontal = 4.dp))
                         }
                         items(items = activeTodos, key = { it.id }) { todo ->
                             TodoItemRow(
@@ -154,8 +160,8 @@ fun TodoScreen(
 
                     if (completedTodos.isNotEmpty()) {
                         item {
-                            Spacer(modifier = Modifier.height(24.dp))
-                            Text("COMPLETED", style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(vertical = 12.dp))
+                            Spacer(modifier = Modifier.height(16.dp))
+                            Text("COMPLETED", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 8.dp, horizontal = 4.dp))
                         }
                         items(items = completedTodos, key = { it.id }) { todo ->
                             TodoItemRow(
@@ -261,21 +267,21 @@ fun DateNavigationHeader(selectedDate: LocalDate, onPrev: () -> Unit, onNext: ()
     val formatter = DateTimeFormatter.ofPattern("EEEE, MMMM d")
     val today = LocalDate.now()
     
-    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center, modifier = Modifier.fillMaxWidth()) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically, 
+        horizontalArrangement = Arrangement.SpaceBetween, 
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onPrev) { Icon(Icons.Default.ChevronLeft, contentDescription = "Previous Day") }
             Text(
                 text = selectedDate.format(formatter),
                 style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier.padding(horizontal = 16.dp)
+                modifier = Modifier.padding(horizontal = 4.dp)
             )
             IconButton(onClick = onNext) { Icon(Icons.Default.ChevronRight, contentDescription = "Next Day") }
         }
-        if (selectedDate != today) {
-            TextButton(onClick = onToday) { Text("Today") }
-        } else {
-            Spacer(modifier = Modifier.height(12.dp))
-        }
+        
     }
 }
 
@@ -284,17 +290,30 @@ fun TodoProgressSection(todos: List<TodoItemEntity>) {
     val total = todos.size
     val completed = todos.count { it.isCompleted }
     
-    Column {
-        Text("TODAY'S PROGRESS", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Spacer(modifier = Modifier.height(8.dp))
-        Text("$completed of $total completed", style = MaterialTheme.typography.bodyMedium)
-        Spacer(modifier = Modifier.height(12.dp))
-        LinearProgressIndicator(
-            progress = { if (total > 0) completed.toFloat() / total.toFloat() else 0f },
-            modifier = Modifier.fillMaxWidth().height(8.dp),
-            trackColor = MaterialTheme.colorScheme.surfaceVariant,
-            strokeCap = StrokeCap.Round
-        )
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)),
+        shape = MaterialTheme.shapes.large,
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text("Today's Progress", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("$completed of $total", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            Spacer(modifier = Modifier.height(12.dp))
+            LinearProgressIndicator(
+                progress = { if (total > 0) completed.toFloat() / total.toFloat() else 0f },
+                modifier = Modifier.fillMaxWidth().height(6.dp),
+                trackColor = MaterialTheme.colorScheme.surfaceVariant,
+                color = MaterialTheme.colorScheme.primary,
+                strokeCap = StrokeCap.Round
+            )
+        }
     }
 }
 
@@ -307,37 +326,41 @@ fun TodoItemRow(
 ) {
     var expanded by remember { mutableStateOf(false) }
     
+    val containerColor = if (todo.isCompleted) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.surfaceVariant
+    val textColor = if (todo.isCompleted) MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f) else MaterialTheme.colorScheme.onSurface
+    
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 6.dp)
+            .padding(vertical = 4.dp)
             .clickable { onEdit() },
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+        colors = CardDefaults.cardColors(containerColor = containerColor),
+        elevation = CardDefaults.cardElevation(defaultElevation = if (todo.isCompleted) 0.dp else 1.dp),
         shape = MaterialTheme.shapes.medium
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 12.dp)
+            modifier = Modifier.padding(start = 4.dp, end = 4.dp, top = 8.dp, bottom = 8.dp)
         ) {
             Checkbox(
                 checked = todo.isCompleted,
                 onCheckedChange = onCheckedChange,
-                modifier = Modifier.size(48.dp) // Touch target
+                modifier = Modifier.size(48.dp) // Accessible touch target
             )
-            Spacer(modifier = Modifier.width(8.dp))
+            Spacer(modifier = Modifier.width(4.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = todo.title,
                     style = MaterialTheme.typography.bodyLarge,
                     textDecoration = if (todo.isCompleted) TextDecoration.LineThrough else null,
-                    color = if (todo.isCompleted) MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f) else MaterialTheme.colorScheme.onSurface
+                    color = textColor
                 )
                 if (!todo.isCompleted) {
                     val meta = mutableListOf<String>()
                     if (todo.priority != "MEDIUM") meta.add("${todo.priority} priority")
                     if (todo.dueTime != null) meta.add(todo.dueTime)
                     if (meta.isNotEmpty()) {
-                        Spacer(modifier = Modifier.height(4.dp))
+                        Spacer(modifier = Modifier.height(2.dp))
                         Text(
                             text = meta.joinToString(" • "),
                             style = MaterialTheme.typography.bodySmall,
@@ -348,7 +371,7 @@ fun TodoItemRow(
             }
             Box {
                 IconButton(onClick = { expanded = true }, modifier = Modifier.size(48.dp)) {
-                    Icon(Icons.Default.MoreVert, contentDescription = "More options for task")
+                    Icon(Icons.Default.MoreVert, contentDescription = "More options for task", tint = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
                     DropdownMenuItem(text = { Text("Edit") }, onClick = { expanded = false; onEdit() })
@@ -396,7 +419,10 @@ fun TodoEditDialog(
             }
         },
         confirmButton = {
-            Button(onClick = { onSave(title, description.ifEmpty { null }, dueTime.ifEmpty { null }, priority) }) {
+            Button(
+                onClick = { onSave(title, description.ifEmpty { null }, dueTime.ifEmpty { null }, priority) },
+                enabled = title.isNotBlank()
+            ) {
                 Text("Save")
             }
         },

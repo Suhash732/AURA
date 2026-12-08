@@ -74,7 +74,7 @@ class AlarmCapabilityHandler(private val context: Context) : DeviceCapabilityHan
                 // callback. We assume success if the intent is handled.
                 ClientActionResult(
                     status = "success",
-                    data = mapOf("message" to "Alarm requested for $hour:${String.format("%02d", minute)}")
+                    message = "Alarm requested for $hour:${String.format("%02d", minute)}"
                 )
             } else {
                 ClientActionResult(

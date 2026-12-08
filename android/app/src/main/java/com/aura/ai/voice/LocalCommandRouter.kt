@@ -20,22 +20,23 @@ object LocalCommandRouter {
     )
 
     private val CALL_REGEX = Regex(
-        """^(?:please\s+)?(?:make\s+a\s+(?:phone\s+)?call\s+to|call)\s+(.+)$""",
+        """^(?:please\s+)?(?:make\s+a\s+(?:phone\s+)?call\s+to|call|phone|dial)\s+(?:my\s+friend\s+|contact\s+)?(.+)$""",
         RegexOption.IGNORE_CASE
     )
 
     fun route(text: String): ClientToolCall? {
+        android.util.Log.i("AURA_TRACE", "router_received=\"$text\"")
         val originalText = text.trim()
         val lowerText = normalizeTranscript(originalText)
 
         // 1. Check for CALL intent
-        if (lowerText.contains("call")) {
-            val callMatch = CALL_REGEX.find(originalText)
+        if (lowerText.contains("call") || lowerText.contains("dial") || lowerText.contains("phone")) {
+            val callMatch = CALL_REGEX.find(lowerText)
             if (callMatch != null) {
                 val contactName = callMatch.groupValues[1].trim()
-                if (contactName.isNotEmpty() && contactName.lowercase() != "me a taxi") {
+                if (contactName.isNotEmpty() && contactName != "me a taxi") {
                     return ClientToolCall(
-                        id = UUID.randomUUID().toString(),
+                        id = java.util.UUID.randomUUID().toString(),
                         name = "ANDROID_CALL_CONTACT",
                         arguments = mapOf("contactName" to contactName)
                     )
@@ -116,6 +117,7 @@ object LocalCommandRouter {
         // 7. Check for APP OPEN intent
         val appOpenToolCall = com.aura.ai.voice.app.AppCommandParser.parse(originalText, lowerText)
         if (appOpenToolCall != null) {
+            android.util.Log.i("AURA_TRACE", "router_route=ANDROID_APP_OPEN")
             return appOpenToolCall
         }
 
@@ -131,6 +133,32 @@ object LocalCommandRouter {
         val navToolCall = navParser.parse(originalText)
         if (navToolCall != null) {
             return navToolCall
+        }
+
+                        // 10. Check for FINANCE intent
+        val financeToolCall = com.aura.ai.voice.finance.FinanceCommandParser.parse(originalText, lowerText)
+        if (financeToolCall != null) {
+            return financeToolCall
+        }
+
+        // 11. Check for PRODUCTIVITY intent
+        if (com.aura.ai.voice.productivity.ProductivityCommandParser.isDeterministicProductivityCommand(originalText)) {
+            val prodToolCall = com.aura.ai.voice.productivity.ProductivityCommandParser.parse(originalText, lowerText)
+            if (prodToolCall != null) {
+                return prodToolCall
+            }
+        }
+        
+        // 12. Check for TODO intent locally if missing
+        if (lowerText.contains("to do") || lowerText.contains("to-do") || lowerText.contains("todo")) {
+            val addMatch = Regex("(?:add|put)\\s+(.+)\\s+(?:to|on)\\s+(?:my\\s+)?(?:to\\s*do\\s*list|todo\\s*list)", RegexOption.IGNORE_CASE).find(originalText)
+            if (addMatch != null) {
+                return ClientToolCall(
+                    id = java.util.UUID.randomUUID().toString(),
+                    name = "ANDROID_TODO_CREATE",
+                    arguments = mapOf("title" to addMatch.groupValues[1].trim())
+                )
+            }
         }
 
         // Return null if unsupported, allowing backend fallback
@@ -165,3 +193,4 @@ object LocalCommandRouter {
         return toolCall?.arguments
     }
 }
+

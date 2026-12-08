@@ -62,6 +62,7 @@ class EmotionalConversationViewModel(application: Application) : AndroidViewMode
     private val sessionManager = EmotionalSessionManager(repository)
     private val safetyClassifier = EmotionalSafetyClassifier()
     private val intelligenceEngine = EmotionalIntelligenceEngine()
+    private val memoryRepository = com.aura.ai.data.MemoryRepository(database.memoryDao())
 
     private val _messages = MutableStateFlow<List<ChatMessage>>(emptyList())
     val messages: StateFlow<List<ChatMessage>> = _messages
@@ -173,7 +174,15 @@ class EmotionalConversationViewModel(application: Application) : AndroidViewMode
         return LocalEmotionalIntent.NotDetected
     }
 
-    private fun processMessage(text: String) {
+    private fun processMessage(text: String, requestId: String = java.util.UUID.randomUUID().toString()) {
+        val memoryToolCall = com.aura.ai.voice.memory.MemoryCommandParser.parse(text, text.lowercase())
+        if (memoryToolCall != null && memoryToolCall.name == "ANDROID_MEMORY_SAVE") {
+            val fact = memoryToolCall.arguments["fact"]?.toString()
+            val category = memoryToolCall.arguments["category"]?.toString() ?: "GENERAL"
+            if (fact != null) {
+                viewModelScope.launch { memoryRepository.insert(fact, category, isExplicit = true) }
+            }
+        }
         viewModelScope.launch {
             _conversationState.value = ConversationState.THINKING
             _responseState.value = CompanionResponse.Processing
@@ -201,7 +210,7 @@ class EmotionalConversationViewModel(application: Application) : AndroidViewMode
             // 3. Network AI Request
             try {
                 val activeSituation = sessionManager.getMostRecentSituation()
-                val result = intelligenceEngine.generateResponse(
+                val result = intelligenceEngine.generateResponse(requestId,
                     userMessage = text,
                     history = _messages.value, // Include full context
                     currentMood = currentMoodStr,
@@ -293,3 +302,8 @@ class EmotionalConversationViewModel(application: Application) : AndroidViewMode
         }
     }
 }
+
+
+
+
+

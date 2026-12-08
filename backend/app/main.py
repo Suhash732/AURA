@@ -1,3 +1,4 @@
+from dotenv import load_dotenv; load_dotenv()
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
@@ -75,18 +76,26 @@ def shutdown_event():
     scheduler.stop()
 
 
+from app.api.routers import ai, orchestrator, memory, emotional
+from app.api.routers import context, tasks, goals, automations
+from app.api.routers import notifications
+from app.api import devices
+
 app.include_router(ai.router)
 app.include_router(orchestrator.router)
 app.include_router(memory.router)
-from app.api.routers import context, tasks, goals, automations
+from app.api.routers import context
+app.include_router(context.router)
 app.include_router(context.router)
 app.include_router(tasks.router)
 app.include_router(goals.router)
 app.include_router(automations.router)
 from app.api.routers import notifications
 app.include_router(notifications.router)
-from app.api import devices
 app.include_router(devices.router, prefix="/devices")
+
+# Register emotional router separately
+app.include_router(emotional.router, prefix="/api/v1/emotional", tags=["Emotional"])
 
 class HealthResponse(BaseModel):
     status: str

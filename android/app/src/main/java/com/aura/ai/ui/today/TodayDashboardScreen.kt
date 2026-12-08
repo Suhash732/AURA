@@ -33,6 +33,7 @@ fun TodayDashboardScreen(
     onNavigateToHabits: () -> Unit,
     onNavigateToGoals: () -> Unit,
     onNavigateToFinance: () -> Unit,
+    onNavigateToEmotional: () -> Unit,
     onNavigateToTaskDetail: (String) -> Unit = {},
     onNavigateToHabitDetail: (String) -> Unit = {},
     onNavigateToGoalDetail: (String) -> Unit = {}
@@ -53,22 +54,20 @@ fun TodayDashboardScreen(
         return
     }
 
-    LazyColumn(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(horizontal = AuraSpacing.md),
-        verticalArrangement = Arrangement.spacedBy(AuraSpacing.lg),
-        contentPadding = PaddingValues(top = AuraSpacing.lg, bottom = 100.dp) // Clearance for FAB
-    ) {
-        item {
-            HeaderSection(state.greeting, state.dateString)
-        }
-        
-        if (voiceViewModel != null) {
+    Column(modifier = Modifier.fillMaxSize()) {
+        LazyColumn(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .padding(horizontal = AuraSpacing.md),
+            verticalArrangement = Arrangement.spacedBy(AuraSpacing.lg),
+            contentPadding = PaddingValues(top = AuraSpacing.lg, bottom = AuraSpacing.lg)
+        ) {
             item {
-                TodayVoiceControlSection(voiceViewModel)
+                HeaderSection(state.greeting, state.dateString)
             }
-        }
+
+
         
         item {
             DailySummarySection(
@@ -77,6 +76,10 @@ fun TodayDashboardScreen(
                 goalCount = state.goals.size,
                 finance = state.financeSummary
             )
+        }
+
+        item {
+            CompanionCard(onClick = onNavigateToEmotional)
         }
 
         if (state.tasks.isEmpty() && state.habits.isEmpty() && state.goals.isEmpty() && state.reminders.isEmpty()) {
@@ -146,6 +149,11 @@ fun TodayDashboardScreen(
                 item { QuickActionCard(icon = Icons.Default.Refresh, text = "Habit", onClick = onNavigateToHabits) }
                 item { QuickActionCard(icon = Icons.Default.AttachMoney, text = "Expense", onClick = onNavigateToFinance) }
             }
+            }
+        }
+
+        if (voiceViewModel != null) {
+            TodayVoiceControlSection(voiceViewModel)
         }
     }
 }
@@ -399,4 +407,47 @@ fun QuickActionCard(icon: androidx.compose.ui.graphics.vector.ImageVector, text:
     }
 }
 
+
+
+@Composable
+fun CompanionCard(onClick: () -> Unit) {
+    Card(
+        modifier = Modifier.fillMaxWidth().clickable { onClick() },
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+        shape = RoundedCornerShape(12.dp)
+    ) {
+        Row(
+            modifier = Modifier.padding(AuraSpacing.md).fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(
+                imageVector = Icons.Default.Favorite,
+                contentDescription = "Emotional Companion",
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(36.dp)
+            )
+            Spacer(modifier = Modifier.width(AuraSpacing.md))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = "Emotional Companion", 
+                    style = MaterialTheme.typography.labelSmall, 
+                    color = MaterialTheme.colorScheme.primary, 
+                    fontWeight = FontWeight.Bold
+                )
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    text = "How are you feeling today?", 
+                    style = MaterialTheme.typography.titleMedium, 
+                    fontWeight = FontWeight.Bold
+                )
+            }
+            Text(
+                text = "Talk >",
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.primary
+            )
+        }
+    }
+}
 

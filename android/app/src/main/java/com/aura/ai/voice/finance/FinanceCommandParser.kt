@@ -44,8 +44,14 @@ object FinanceCommandParser {
             return ClientToolCall(id = UUID.randomUUID().toString(), name = "ANDROID_FINANCE_VALIDATION_ERROR", arguments = mapOf("reason" to "HISTORICAL_DELETE_NOT_SUPPORTED_VIA_VOICE_YET")) // Could add full support later if needed, but UI is safer for this. Actually let's implement basic.
         }
 
+        
+        if (lowerText.startsWith("undo")) {
+            return ClientToolCall(id = UUID.randomUUID().toString(), name = "ANDROID_FINANCE_UNDO", arguments = emptyMap())
+        }
+        
         val isEdit = lowerText.startsWith("change ") || lowerText.startsWith("correct ") || lowerText.startsWith("update ") || lowerText.startsWith("edit ")
-        val isDelete = lowerText.startsWith("delete ") || lowerText.startsWith("remove ") || lowerText.startsWith("undo ")
+
+        val isDelete = lowerText.startsWith("delete ") || lowerText.startsWith("remove ")
 
         if (isEdit || isDelete) {
             val args = mutableMapOf<String, Any>()

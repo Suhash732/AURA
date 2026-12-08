@@ -36,7 +36,6 @@ class VoiceViewModel(private val context: Context) : ViewModel() {
         override fun onServiceConnected(className: ComponentName, service: IBinder) {
             val binder = service as AuraVoiceService.LocalBinder
             voiceService = binder.getService()
-            voiceService?.sessionManager = sessionManager
             isBound = true
         }
 
@@ -66,7 +65,7 @@ class VoiceViewModel(private val context: Context) : ViewModel() {
 
     fun onMicrophoneTap() {
         when (voiceState.value) {
-            VoiceState.IDLE, VoiceState.ERROR, VoiceState.STOPPED, VoiceState.TIMEOUT, VoiceState.WAKE_WORD_MONITORING -> 
+            VoiceState.IDLE, VoiceState.ERROR, VoiceState.STOPPED, VoiceState.TIMEOUT, VoiceState.COMPLETED, VoiceState.CANCELLED, VoiceState.WAKE_WORD_MONITORING -> 
                 sessionManager.startListening()
             VoiceState.STARTING, VoiceState.LISTENING_READY, VoiceState.LISTENING -> sessionManager.stopSession()
             VoiceState.SPEAKING -> sessionManager.bargeIn()

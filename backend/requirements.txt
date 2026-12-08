@@ -5,3 +5,4 @@ sqlalchemy>=2.0.29
 pydantic-settings
 
 firebase-admin==6.5.0
+google-genai>=0.2.0

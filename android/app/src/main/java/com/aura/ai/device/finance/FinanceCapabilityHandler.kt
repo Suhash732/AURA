@@ -35,21 +35,21 @@ class FinanceCapabilityHandler(private val context: Context) : DeviceCapabilityH
                 "ANDROID_FINANCE_GET_BALANCE" -> handleGetBalance(toolCall)
                 "ANDROID_FINANCE_GET_SPENDING" -> handleGetSpending(toolCall)
                 "ANDROID_FINANCE_VALIDATION_ERROR" -> handleValidationError(toolCall)
-                else -> ClientActionResult(status = "ERROR", message = "Unknown command")
+                else -> ClientActionResult(status = "error", message = "Unknown command")
             }
         } catch (e: Exception) {
-            ClientActionResult(status = "ERROR", message = e.message ?: "Unknown error")
+            ClientActionResult(status = "error", message = e.message ?: "Unknown error")
         }
     }
 
     private fun handleValidationError(toolCall: ClientToolCall): ClientActionResult {
         val reason = toolCall.arguments["reason"] as? String
         if (reason == "MISSING_AMOUNT") {
-            return ClientActionResult(status = "SUCCESS", data = mapOf("tts" to "I couldn't identify the amount. Please tell me how much you spent."))
+            return ClientActionResult(status = "error", message = "I couldn't identify the amount. Please tell me how much you spent.")
         } else if (reason == "HISTORICAL_DELETE_NOT_SUPPORTED_VIA_VOICE_YET") {
-            return ClientActionResult(status = "SUCCESS", data = mapOf("tts" to "Please use the Finance Settings in the app to delete historical data safely."))
+            return ClientActionResult(status = "error", message = "Please use the Finance Settings in the app to delete historical data safely.")
         }
-        return ClientActionResult(status = "SUCCESS", data = mapOf("tts" to "I couldn't understand that finance command completely."))
+        return ClientActionResult(status = "error", message = "I couldn't understand that finance command completely.")
     }
 
     private suspend fun handleResetPeriod(toolCall: ClientToolCall): ClientActionResult {
@@ -58,9 +58,9 @@ class FinanceCapabilityHandler(private val context: Context) : DeviceCapabilityH
         val now = System.currentTimeMillis()
         val result = repository.resetPeriod(periodType, now, ZoneId.systemDefault())
         if (result.isSuccess) {
-            return ClientActionResult(status = "SUCCESS", data = mapOf("tts" to "I've reset your active finance data for this ${periodType.name.lowercase()}."))
+            return ClientActionResult(status = "success", message = "I've reset your active finance data for this ${periodType.name.lowercase()}.")
         }
-        return ClientActionResult(status = "ERROR", message = result.exceptionOrNull()?.message)
+        return ClientActionResult(status = "error", message = result.exceptionOrNull()?.message)
     }
 
     private suspend fun handleDeleteTransaction(toolCall: ClientToolCall): ClientActionResult {
@@ -74,14 +74,14 @@ class FinanceCapabilityHandler(private val context: Context) : DeviceCapabilityH
         )
 
         if (target == null) {
-            return ClientActionResult(status = "SUCCESS", data = mapOf("tts" to "I couldn't find a matching transaction to delete."))
+            return ClientActionResult(status = "error", message = "I couldn't find a matching transaction to delete.")
         }
 
         val result = repository.deleteTransaction(target.id)
         if (result.isSuccess) {
-            return ClientActionResult(status = "SUCCESS", data = mapOf("tts" to "Done. I removed your ₹${target.amountMinorUnits / 100} ${target.category.lowercase()} expense."))
+            return ClientActionResult(status = "success", message = "Done. I removed your ₹${target.amountMinorUnits / 100} ${target.category.lowercase()} expense.")
         }
-        return ClientActionResult(status = "ERROR", message = result.exceptionOrNull()?.message)
+        return ClientActionResult(status = "error", message = result.exceptionOrNull()?.message)
     }
 
     private suspend fun handleUpdateTransaction(toolCall: ClientToolCall): ClientActionResult {
@@ -98,7 +98,7 @@ class FinanceCapabilityHandler(private val context: Context) : DeviceCapabilityH
         )
 
         if (target == null) {
-            return ClientActionResult(status = "SUCCESS", data = mapOf("tts" to "I couldn't find a matching transaction to change."))
+            return ClientActionResult(status = "error", message = "I couldn't find a matching transaction to change.")
         }
 
         val result = repository.updateTransaction(
@@ -110,27 +110,27 @@ class FinanceCapabilityHandler(private val context: Context) : DeviceCapabilityH
         )
 
         if (result.isSuccess) {
-            return ClientActionResult(status = "SUCCESS", data = mapOf("tts" to "Transaction updated successfully."))
+            return ClientActionResult(status = "success", message = "Transaction updated successfully.")
         }
-        return ClientActionResult(status = "ERROR", message = result.exceptionOrNull()?.message)
+        return ClientActionResult(status = "error", message = result.exceptionOrNull()?.message)
     }
 
     private suspend fun handleSetPeriodFunds(toolCall: ClientToolCall): ClientActionResult {
-        val amount = (toolCall.arguments["amountMinorUnits"] as? Number)?.toLong() ?: return ClientActionResult(status = "ERROR", message = "Missing amount")
+        val amount = (toolCall.arguments["amountMinorUnits"] as? Number)?.toLong() ?: return ClientActionResult(status = "error", message = "Missing amount")
         val periodStr = toolCall.arguments["periodType"] as? String ?: "WEEKLY"
         val now = System.currentTimeMillis()
         val periodType = FinancePeriodType.valueOf(periodStr)
         
         val result = repository.setPeriodInitialFunds(amount, periodType, now, ZoneId.systemDefault())
         if (result.isSuccess) {
-            val currencyStr = "₹${amount / 100}"
-            return ClientActionResult(status = "SUCCESS", data = mapOf("tts" to "Your starting funds for this ${periodType.name.lowercase()} are $currencyStr."))
+            val currencyStr = "${ amount / 100 }"
+            return ClientActionResult(status = "success", message = "Your starting funds for this ${periodType.name.lowercase()} are $currencyStr.")
         }
-        return ClientActionResult(status = "ERROR", message = result.exceptionOrNull()?.message)
+        return ClientActionResult(status = "error", message = result.exceptionOrNull()?.message)
     }
 
     private suspend fun handleAddTransaction(toolCall: ClientToolCall, type: TransactionType): ClientActionResult {
-        val amount = (toolCall.arguments["amountMinorUnits"] as? Number)?.toLong() ?: return ClientActionResult(status = "ERROR", message = "Missing amount")
+        val amount = (toolCall.arguments["amountMinorUnits"] as? Number)?.toLong() ?: return ClientActionResult(status = "error", message = "Missing amount")
         val categoryStr = toolCall.arguments["category"] as? String ?: "OTHER"
         val desc = toolCall.arguments["description"] as? String ?: (if (type == TransactionType.EXPENSE) "Expense" else "Income")
         
@@ -156,16 +156,16 @@ class FinanceCapabilityHandler(private val context: Context) : DeviceCapabilityH
             // Get updated balance to inform the user
             val summary = repository.getSummaryForPeriod(FinancePeriodType.WEEKLY, now, ZoneId.systemDefault()).firstOrNull()
             val remaining = summary?.remainingBalance ?: 0L
-            val currencyStr = "₹${remaining / 100}"
+            val currencyStr = "${ remaining / 100 }"
             
             val ttsMessage = if (type == TransactionType.EXPENSE) {
                 "Recorded $desc expense. You have $currencyStr left this week."
             } else {
                 "Recorded income. You have $currencyStr available this week."
             }
-            return ClientActionResult(status = "SUCCESS", data = mapOf("tts" to ttsMessage))
+            return ClientActionResult(status = "success", message = ttsMessage)
         } else {
-            return ClientActionResult(status = "ERROR", message = result.exceptionOrNull()?.message)
+            return ClientActionResult(status = "error", message = result.exceptionOrNull()?.message)
         }
     }
     
@@ -173,13 +173,13 @@ class FinanceCapabilityHandler(private val context: Context) : DeviceCapabilityH
         val result = repository.undoLastTransaction()
         if (result.isSuccess) {
             val t = result.getOrNull()
-            return ClientActionResult(status = "SUCCESS", data = mapOf("tts" to "Reversed the last ${t?.type?.lowercase()} transaction."))
+            return ClientActionResult(status = "success", message = "Reversed the last ${t?.type?.lowercase()} transaction.")
         }
-        return ClientActionResult(status = "ERROR", message = result.exceptionOrNull()?.message)
+        return ClientActionResult(status = "error", message = result.exceptionOrNull()?.message)
     }
 
     private suspend fun handleSetBudget(toolCall: ClientToolCall): ClientActionResult {
-        val amount = (toolCall.arguments["amountMinorUnits"] as? Number)?.toLong() ?: return ClientActionResult(status = "ERROR", message = "Missing amount")
+        val amount = (toolCall.arguments["amountMinorUnits"] as? Number)?.toLong() ?: return ClientActionResult(status = "error", message = "Missing amount")
         val periodStr = toolCall.arguments["periodType"] as? String ?: "WEEKLY"
         val now = System.currentTimeMillis()
         
@@ -199,9 +199,9 @@ class FinanceCapabilityHandler(private val context: Context) : DeviceCapabilityH
         
         val result = repository.setBudget(budget)
         if (result.isSuccess) {
-            return ClientActionResult(status = "SUCCESS", data = mapOf("tts" to "I've set your ${periodStr.lowercase()} budget to ₹${amount / 100}."))
+            return ClientActionResult(status = "success", message = "I've set your ${periodStr.lowercase()} budget to ₹${amount / 100}.")
         }
-        return ClientActionResult(status = "ERROR", message = result.exceptionOrNull()?.message)
+        return ClientActionResult(status = "error", message = result.exceptionOrNull()?.message)
     }
 
     private suspend fun handleGetBalance(toolCall: ClientToolCall): ClientActionResult {
@@ -210,7 +210,7 @@ class FinanceCapabilityHandler(private val context: Context) : DeviceCapabilityH
         val summary = repository.getSummaryForPeriod(periodType, System.currentTimeMillis(), ZoneId.systemDefault()).firstOrNull()
         
         val remaining = summary?.remainingBalance ?: 0L
-        return ClientActionResult(status = "SUCCESS", data = mapOf("tts" to "You have ₹${remaining / 100} remaining this ${periodType.name.lowercase()}."))
+        return ClientActionResult(status = "success", message = "You have ₹${remaining / 100} remaining this ${periodType.name.lowercase()}.")
     }
     
     private suspend fun handleGetSpending(toolCall: ClientToolCall): ClientActionResult {
@@ -223,10 +223,10 @@ class FinanceCapabilityHandler(private val context: Context) : DeviceCapabilityH
         if (categoryStr != null) {
             val cat = FinanceCategory.valueOf(categoryStr)
             val spent = summary?.categoryTotals?.get(cat) ?: 0L
-            return ClientActionResult(status = "SUCCESS", data = mapOf("tts" to "You've spent ₹${spent / 100} on ${cat.name.lowercase()} this ${periodType.name.lowercase()}."))
+            return ClientActionResult(status = "success", message = "You've spent ₹${spent / 100} on ${cat.name.lowercase()} this ${periodType.name.lowercase()}.")
         } else {
             val spent = summary?.totalExpenses ?: 0L
-            return ClientActionResult(status = "SUCCESS", data = mapOf("tts" to "You've spent ₹${spent / 100} in total this ${periodType.name.lowercase()}."))
+            return ClientActionResult(status = "success", message = "You've spent ₹${spent / 100} in total this ${periodType.name.lowercase()}.")
         }
     }
 }

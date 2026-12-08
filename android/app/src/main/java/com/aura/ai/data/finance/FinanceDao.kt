@@ -20,9 +20,15 @@ interface FinanceDao {
 
     @Query("SELECT * FROM finance_transactions WHERE status = 'ACTIVE' ORDER BY transactionTimestamp DESC")
     fun getAllActiveTransactions(): Flow<List<FinanceTransactionEntity>>
+
+    @Query("SELECT * FROM finance_transactions WHERE status = 'PENDING' ORDER BY transactionTimestamp DESC")
+    fun getPendingReviewTransactions(): Flow<List<FinanceTransactionEntity>>
     
     @Query("SELECT * FROM finance_transactions WHERE status = 'ACTIVE' ORDER BY transactionTimestamp DESC")
     suspend fun getAllActiveTransactionsSync(): List<FinanceTransactionEntity>
+
+    @Query("SELECT * FROM finance_transactions WHERE status IN ('ACTIVE', 'PENDING') ORDER BY transactionTimestamp DESC LIMIT 100")
+    suspend fun getRecentTransactionsForDuplicateCheckSync(): List<FinanceTransactionEntity>
 
     @Query("SELECT * FROM finance_transactions WHERE transactionTimestamp >= :startTime AND transactionTimestamp <= :endTime AND status = 'ACTIVE' ORDER BY transactionTimestamp DESC")
     fun getActiveTransactionsInDateRange(startTime: Long, endTime: Long): Flow<List<FinanceTransactionEntity>>
@@ -42,3 +48,6 @@ interface FinanceDao {
     @Query("SELECT * FROM finance_budgets WHERE periodType = :periodType AND startDate = :periodStart ORDER BY createdAt DESC LIMIT 1")
     fun getBudgetForPeriod(periodType: String, periodStart: Long): Flow<FinanceBudgetEntity?>
 }
+
+
+

@@ -37,6 +37,16 @@ class ContextCollector:
             pkg.device_context = DeviceContextSnapshot(**device_context_raw)
 
         
+        if device_context_raw:
+            from app.context.models import DeviceContextSnapshot
+            pkg.device_context = DeviceContextSnapshot(**device_context_raw)
+
+        
+        if device_context_raw:
+            from app.context.models import DeviceContextSnapshot
+            pkg.device_context = DeviceContextSnapshot(**device_context_raw)
+
+        
         # Collect Memories
         memories = self.memory_service.search_memories(user_id=user_id, limit=50)
         pkg.context_metadata["items_considered"] += len(memories)

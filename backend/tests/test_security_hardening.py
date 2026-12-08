@@ -36,19 +36,16 @@ def test_unauthorized_capability_rejection():
     from app.capabilities.gateway import CapabilityGateway
     from app.capabilities.exceptions import CapabilityAuthorizationError
     
-    from app.capabilities.models import RiskLevel
     cap = Capability(
         id="DANGEROUS_OP",
         name="Dangerous Op",
         description="Dangerous",
         permission="DANGEROUS_PERMISSION_NOT_ALLOWED",
-        input_schema={"type": "object"},
-        output_schema={"type": "object"},
-        risk_level=RiskLevel.HIGH
+        input_schema={"type": "object"}
     )
     # We directly inject it into the registry for testing
     registry._capabilities["DANGEROUS_OP"] = cap
-    registry._handlers["DANGEROUS_OP"] = (lambda args: {}, lambda args, res: {})
+    registry._executors["DANGEROUS_OP"] = lambda args: {}
     
     gateway = CapabilityGateway()
     with pytest.raises(CapabilityAuthorizationError):
@@ -56,4 +53,4 @@ def test_unauthorized_capability_rejection():
         
     # Cleanup
     del registry._capabilities["DANGEROUS_OP"]
-    del registry._handlers["DANGEROUS_OP"]
+    del registry._executors["DANGEROUS_OP"]

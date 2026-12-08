@@ -2,6 +2,8 @@ package com.aura.ai.voice
 
 import android.content.Context
 import android.util.Log
+import android.media.ToneGenerator
+import android.media.AudioManager
 import com.aura.ai.domain.voice.VoiceConfig
 import com.aura.ai.domain.voice.VoiceError
 import com.aura.ai.domain.voice.VoiceState
@@ -45,6 +47,10 @@ class AuraVoiceSessionManager(
     val handsFreeEnabled: StateFlow<Boolean> = _handsFreeEnabled
 
     private var conversationId: String = UUID.randomUUID().toString()
+    private var isSessionActive = false
+    private var hasAcceptedFinalResult = false
+    private var currentSessionId = 0
+
     private val deviceCapabilityExecutor = DeviceCapabilityExecutor(context)
     private val deviceContextSnapshotProvider = DeviceContextSnapshotProvider(context)
     private val userId = "demo-user"
@@ -57,6 +63,7 @@ class AuraVoiceSessionManager(
     private val managerScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private var sessionJob: Job? = null
     private var timeoutJob: Job? = null
+    private var assistantCompletionCallback: (() -> Unit)? = null
     private var conversationIdleJob: Job? = null
 
     init {
@@ -100,10 +107,23 @@ class AuraVoiceSessionManager(
     }
 
     fun startListening() {
+        if (isSessionActive || _voiceState.value == VoiceState.STARTING || _voiceState.value == VoiceState.LISTENING || _voiceState.value == VoiceState.PROCESSING) {
+            Log.w("AuraVoiceSessionManager", "Ignoring start request, session already active")
+            return
+        }
+        isSessionActive = true
+        hasAcceptedFinalResult = false
+        currentSessionId++
+        val sessionId = currentSessionId
+        Log.i("AURA-HOME-MIC", "1. Microphone button tapped / start request.")
+        Log.i("AURA-HOME-MIC", "3. Start request. Session ID created: $sessionId")
+
         sessionJob?.cancel()
         sessionJob = managerScope.launch {
             _error.value = null
             _transcription.value = ""
+            transitionTo(VoiceState.STARTING)
+            delay(50) // Allow UI to recompose before blocking
             transitionTo(VoiceState.LISTENING)
             wakeWordDetector.pause()
 
@@ -113,16 +133,37 @@ class AuraVoiceSessionManager(
                     resetSilenceTimeout()
                 },
                 onFinalResult = { final ->
-                    _transcription.value = final
+                    if (sessionId != currentSessionId || hasAcceptedFinalResult) {
+                        Log.i("AURA-HOME-MIC", "15. Duplicate final result ignored.")
+                        return@startListening
+                    }
+                    hasAcceptedFinalResult = true
+                    Log.i("AURA-HOME-MIC", "14. First final result accepted.")
+                    speechRecognizer.cancel() // Force terminate recognizer and invalidate session to prevent duplicate callbacks
+                    val trimmed = final.trim()
+                    _transcription.value = trimmed
                     timeoutJob?.cancel()
-                    processTextWithBackend(final)
+                    
+                    if (trimmed.isNotEmpty()) {
+                        val localCommand = LocalCommandRouter.route(trimmed)
+                        if (localCommand != null) {
+                            Log.i("AURA-HOME-CMD", "13. Command router called locally: ${localCommand.name}")
+                            executeLocalCommand(localCommand)
+                        } else {
+                            processTextWithBackend(trimmed)
+                        }
+                    } else {
+                        handleError("I didn't hear a command.")
+                    }
                 },
                 onError = { errorMsg ->
+                    if (sessionId != currentSessionId) return@startListening
                     timeoutJob?.cancel()
+                    Log.i("AURA-HOME-MIC", "17. onError and exact error code: $errorMsg")
                     if (errorMsg == "No match found" || errorMsg == "No speech input") {
                         handleTimeout("Silence timeout")
                     } else {
-                        handleError(errorMsg)
+                        if (errorMsg == "Insufficient permissions") { handleError("Microphone permission is required.") } else { handleError("Voice recognition failed. Please try again.") }
                     }
                 }
             )
@@ -137,6 +178,26 @@ class AuraVoiceSessionManager(
             Log.i("VoiceSession", "Speech silence timeout triggered")
             speechRecognizer.stopListening()
             handleTimeout("Silence timeout")
+        }
+    }
+
+    private fun executeLocalCommand(toolCall: ClientToolCall) {
+        transitionTo(VoiceState.PROCESSING)
+        sessionJob?.cancel()
+        sessionJob = managerScope.launch {
+            try {
+                Log.i("AURA-HOME-CMD", "14. Command executor called locally for ${toolCall.name}")
+                val result = deviceCapabilityExecutor.executeAction(toolCall)
+                Log.i("AURA-HOME-CMD", "15. Command result: ${result.status}")
+                if (result.status == "success") {
+                    val msg = result.message ?: "Done."
+                    speakResponse(msg)
+                } else {
+                    handleError("The command could not be completed.")
+                }
+            } catch (e: Exception) {
+                handleError("The command could not be completed.")
+            }
         }
     }
 
@@ -180,7 +241,14 @@ class AuraVoiceSessionManager(
                             val jsonStr = gson.toJson(tc)
                             val clientToolCall = gson.fromJson(jsonStr, ClientToolCall::class.java)
                             
-                            val resultMap = mutableMapOf<String, Any>("status" to "success") // Mocked execution
+                            Log.i("AURA-HOME-CMD", "14. Command executor called from backend for ${clientToolCall.name}")
+                            val result = deviceCapabilityExecutor.executeAction(clientToolCall)
+                            Log.i("AURA-HOME-CMD", "15. Command result: ${result.status}")
+                            val resultMap = mutableMapOf<String, Any>()
+                            resultMap["status"] = result.status
+                            if (result.errorCode != null) resultMap["error_code"] = result.errorCode
+                            if (result.message != null) resultMap["message"] = result.message
+                            if (result.data != null) resultMap["data"] = result.data
 
                             toolCallResults.add(
                                 ToolResultInputDto(
@@ -227,6 +295,7 @@ class AuraVoiceSessionManager(
     }
     
     private fun onSpeechFinished() {
+        isSessionActive = false
         if (_handsFreeEnabled.value) {
             transitionTo(VoiceState.WAKE_WORD_MONITORING)
             wakeWordDetector.resume()
@@ -234,7 +303,11 @@ class AuraVoiceSessionManager(
             // For now, return to wake word monitoring.
             startConversationIdleTimer()
         } else {
-            transitionTo(VoiceState.IDLE)
+            transitionTo(VoiceState.COMPLETED)
+            managerScope.launch {
+                delay(1500)
+                if (_voiceState.value == VoiceState.COMPLETED) transitionTo(VoiceState.IDLE)
+            }
         }
     }
     
@@ -258,50 +331,92 @@ class AuraVoiceSessionManager(
     }
 
     fun stopSession() {
+        isSessionActive = false
         Log.i("VoiceSession", "Session forcefully stopped")
         if (_voiceState.value == VoiceState.SPEAKING) {
             transitionTo(VoiceState.BARGE_IN)
         }
         sessionJob?.cancel()
         timeoutJob?.cancel()
-        speechRecognizer.stopListening()
+        speechRecognizer.cancel()
         textToSpeech.stop()
         if (_handsFreeEnabled.value) {
             transitionTo(VoiceState.WAKE_WORD_MONITORING)
             wakeWordDetector.resume()
         } else {
-            transitionTo(VoiceState.IDLE)
+            transitionTo(VoiceState.CANCELLED)
+            managerScope.launch {
+                delay(1500)
+                if (_voiceState.value == VoiceState.CANCELLED) transitionTo(VoiceState.IDLE)
+            }
         }
     }
 
     private fun handleTimeout(message: String) {
+        isSessionActive = false
+        assistantCompletionCallback?.invoke()
+        assistantCompletionCallback = null
         Log.w("VoiceSession", "Timeout: $message")
         transitionTo(VoiceState.TIMEOUT)
-        speechRecognizer.stopListening()
+        speechRecognizer.cancel()
         if (_handsFreeEnabled.value) {
             transitionTo(VoiceState.WAKE_WORD_MONITORING)
             wakeWordDetector.resume()
         } else {
-            transitionTo(VoiceState.IDLE)
+            transitionTo(VoiceState.CANCELLED)
+            managerScope.launch {
+                delay(1500)
+                if (_voiceState.value == VoiceState.CANCELLED) transitionTo(VoiceState.IDLE)
+            }
         }
     }
 
     private fun handleError(message: String) {
+        isSessionActive = false
+        assistantCompletionCallback?.invoke()
+        assistantCompletionCallback = null
         Log.e("VoiceSession", "Error: $message")
         _error.value = VoiceError(message)
         transitionTo(VoiceState.ERROR)
-        speechRecognizer.stopListening()
+        speechRecognizer.cancel()
         textToSpeech.stop()
         if (_handsFreeEnabled.value) {
             transitionTo(VoiceState.WAKE_WORD_MONITORING)
             wakeWordDetector.resume()
         } else {
-            transitionTo(VoiceState.IDLE)
+            managerScope.launch {
+                delay(1500)
+                if (_voiceState.value == VoiceState.ERROR) transitionTo(VoiceState.IDLE)
+            }
         }
     }
 
     private fun transitionTo(newState: VoiceState) {
         _voiceState.value = newState
+    }
+
+    
+    fun startCommandListeningFromAssistant(onComplete: () -> Unit) {
+        assistantCompletionCallback = onComplete
+        
+        // Stop wake word logic if it's running
+        wakeWordDetector.stop()
+        
+        // Play activation beep
+        try {
+            val toneGen = ToneGenerator(AudioManager.STREAM_NOTIFICATION, 100)
+            toneGen.startTone(ToneGenerator.TONE_PROP_BEEP, 150)
+        } catch (e: Exception) {}
+        
+        // Start listening immediately
+        startListening()
+    }
+
+    fun stopSessionFromAssistant() {
+        Log.i("VoiceSession", "Assistant session hidden/stopped")
+        assistantCompletionCallback?.invoke()
+        assistantCompletionCallback = null
+        stopSession()
     }
 
     fun destroy() {

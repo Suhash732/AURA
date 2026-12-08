@@ -10,23 +10,46 @@ import android.os.Build
 import androidx.core.app.NotificationCompat
 import com.aura.ai.MainActivity
 import com.aura.ai.emotional.EmotionalPreferences
+import java.util.Calendar
 
 class EmotionalCheckInReceiver : BroadcastReceiver() {
     companion object {
-        const val CHANNEL_ID = "AURA_EMOTIONAL_COMPANION"
+        const val CHANNEL_ID = "aura_emotional_checkins"
         const val NOTIFICATION_ID = 2001
-        
-        const val ACTION_MOOD = "com.aura.ai.emotional.ACTION_MOOD"
-        const val EXTRA_MOOD = "extra_mood"
-        const val ACTION_TALK = "com.aura.ai.emotional.ACTION_TALK"
     }
 
     override fun onReceive(context: Context, intent: Intent) {
         val prefs = EmotionalPreferences(context)
+        
+        // Safety checks before posting
         if (!prefs.checkInsEnabled) return
+        
+        val now = Calendar.getInstance()
+        val currentHour = now.get(Calendar.HOUR_OF_DAY)
+        
+        // Check quiet hours
+        val start = prefs.quietHoursStartHour
+        val end = prefs.quietHoursEndHour
+        val inQuietHours = if (start < end) {
+            currentHour in start until end
+        } else {
+            currentHour >= start || currentHour < end
+        }
+        
+        if (inQuietHours) return
 
+        // Prevent duplicate daily notifications
+        val lastCheckIn = Calendar.getInstance().apply { timeInMillis = prefs.lastCheckInTime }
+        if (now.get(Calendar.YEAR) == lastCheckIn.get(Calendar.YEAR) &&
+            now.get(Calendar.DAY_OF_YEAR) == lastCheckIn.get(Calendar.DAY_OF_YEAR)) {
+            return // Already sent today
+        }
+
+        // We passed all checks, post the notification
         showNotification(context)
+        prefs.lastCheckInTime = now.timeInMillis
 
+        // Reschedule for next day
         EmotionalCheckInScheduler(context).scheduleNextCheckIn()
     }
 
@@ -36,61 +59,31 @@ class EmotionalCheckInReceiver : BroadcastReceiver() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val channel = NotificationChannel(
                 CHANNEL_ID,
-                "AURA Emotional Companion",
+                "AURA Emotional Check-ins",
                 NotificationManager.IMPORTANCE_DEFAULT
             ).apply {
-                description = "Periodic emotional check-ins from AURA"
+                description = "Gentle reminders to check in with how you feel."
             }
             nm.createNotificationChannel(channel)
         }
 
         val openIntent = Intent(context, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
-            putExtra("navigate_to", "emotional_checkin")
+            putExtra("navigate_to", "checkin")
         }
         val pi = PendingIntent.getActivity(
             context, 0, openIntent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
-        val goodIntent = createMoodActionIntent(context, "GOOD")
-        val okayIntent = createMoodActionIntent(context, "OKAY")
-        val stressedIntent = createMoodActionIntent(context, "STRESSED")
-        val lowIntent = createMoodActionIntent(context, "LOW")
-        val talkIntent = createTalkActionIntent(context)
-
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(android.R.drawable.ic_dialog_info)
-            .setContentTitle("AURA")
-            .setContentText("Hey, how are you feeling right now?")
+            .setContentTitle("How are you feeling?")
+            .setContentText("AURA is here if you feel like talking.")
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
             .setContentIntent(pi)
             .setAutoCancel(true)
-            .addAction(0, "I'm good", goodIntent)
-            .addAction(0, "I'm okay", okayIntent)
-            .addAction(0, "I'm stressed", stressedIntent)
-            .addAction(0, "I'm feeling low", lowIntent)
-            .addAction(0, "Talk to AURA", talkIntent)
             .build()
 
         nm.notify(NOTIFICATION_ID, notification)
-    }
-
-    private fun createMoodActionIntent(context: Context, mood: String): PendingIntent {
-        val intent = Intent(context, EmotionalActionReceiver::class.java).apply {
-            action = ACTION_MOOD
-            putExtra(EXTRA_MOOD, mood)
-        }
-        return PendingIntent.getBroadcast(
-            context, mood.hashCode(), intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
-    }
-
-    private fun createTalkActionIntent(context: Context): PendingIntent {
-        val intent = Intent(context, EmotionalActionReceiver::class.java).apply {
-            action = ACTION_TALK
-        }
-        return PendingIntent.getBroadcast(
-            context, ACTION_TALK.hashCode(), intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
     }
 }

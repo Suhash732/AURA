@@ -113,16 +113,25 @@ class AppLaunchCapabilityHandler(private val context: Context) : DeviceCapabilit
             )
         }
 
+                val am = context.getSystemService(Context.ACTIVITY_SERVICE) as android.app.ActivityManager
+        val isForeground = am.runningAppProcesses?.any { it.importance == android.app.ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND && it.processName == context.packageName } == true
+        val hasRecentTask = am.appTasks?.any { it.taskInfo?.baseActivity?.packageName == context.packageName } == true
+        val isAllowedToLaunch = isForeground || hasRecentTask
+
+        if (!isAllowedToLaunch && android.os.Build.VERSION.SDK_INT >= 29) {
+            return ClientActionResult(
+                status = "error",
+                errorCode = DeviceErrors.PERMISSION_DENIED,
+                message = "Android prevented me from opening that app from the background. Please bring AURA to the foreground."
+            )
+        }
+
         launchIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
 
         return try {
             context.startActivity(launchIntent)
             ClientActionResult(
-                status = "success",
-                data = mapOf(
-                    "message" to "Opening $actualLabel.",
-                    "packageName" to packageName
-                )
+                status = "success", message = "Opening $actualLabel.", data = mapOf("packageName" to packageName)
             )
         } catch (e: android.content.ActivityNotFoundException) {
             ClientActionResult(
@@ -146,3 +155,4 @@ class AppLaunchCapabilityHandler(private val context: Context) : DeviceCapabilit
             .trim()
     }
 }
+

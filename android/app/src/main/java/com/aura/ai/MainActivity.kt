@@ -39,12 +39,41 @@ import kotlinx.coroutines.delay
 data class TabItem(val title: String, val icon: ImageVector)
 
 class MainActivity : ComponentActivity() {
+    private val testReceiver = object : android.content.BroadcastReceiver() {
+        override fun onReceive(context: android.content.Context?, intent: android.content.Intent?) {
+            val cmd = intent?.getStringExtra("cmd") ?: return
+            com.aura.ai.voiceactivation.AuraVoiceActivationManager.getSessionManager(this@MainActivity).transcriptionInterceptor?.invoke(cmd)
+        }
+    }
+
 
     private val requestPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { isGranted: Boolean ->
         // Handle if needed
     }
+    
+    private val requestMultiplePermissionsLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions()
+    ) { permissions ->
+        // Handle if needed
+    }
+
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        handlePermissionIntent(intent)
+        com.aura.ai.voiceactivation.AuraVoiceActivationManager.syncState(this)
+    }
+
+    private fun handlePermissionIntent(intent: android.content.Intent?) {
+        if (intent?.action == "com.aura.ai.ACTION_REQUEST_PERMISSIONS") {
+            val permissions = intent.getStringArrayExtra("permissions")
+            if (permissions != null && permissions.isNotEmpty()) {
+                requestMultiplePermissionsLauncher.launch(permissions)
+            }
+        }
+    }
+
     
     private val voiceViewModel: VoiceViewModel by lazy {
         ViewModelProvider(this, object : ViewModelProvider.Factory {
@@ -56,6 +85,9 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        registerReceiver(testReceiver, android.content.IntentFilter("com.aura.ai.TEST_VOICE"), android.content.Context.RECEIVER_EXPORTED)
+        handlePermissionIntent(intent)
+        com.aura.ai.voiceactivation.AuraVoiceActivationManager.syncState(this)
         enableEdgeToEdge()
         
         val database = AppDatabase.getDatabase(this)
@@ -134,23 +166,50 @@ class MainActivity : ComponentActivity() {
                                     voiceViewModel = voiceViewModel,
                                     onNavigateToTasks = { selectedTab = 1 },
                                     onNavigateToReminders = { selectedTab = 1 },
-                                    onNavigateToGoals = { selectedTab = 3; moreScreenIndex = 1 },
-                                    onNavigateToHabits = { selectedTab = 3; moreScreenIndex = 1 },
-                                    onNavigateToFinance = { selectedTab = 3; moreScreenIndex = 5 },
-                                    // onNavigateToEmotional = { activeEmotionalScreen = "emotional_conversation" }
+                                    onNavigateToGoals = { selectedTab = 4; moreScreenIndex = 1 },
+                                    onNavigateToHabits = { selectedTab = 4; moreScreenIndex = 1 },
+                                    onNavigateToFinance = { selectedTab = 4; moreScreenIndex = 5 },
+                                    onNavigateToEmotional = { activeEmotionalScreen = "emotional_conversation" }
                                 )
                             }
-                            1 -> com.aura.ai.ui.tasks.TaskScreen(viewModel = androidx.lifecycle.viewmodel.compose.viewModel())
-                            2 -> MemoryScreen(memoryRepository)
-                            3 -> {
+                            1 -> {
+                                val taskViewModel: com.aura.ai.ui.tasks.TaskViewModel = viewModel(
+                                    factory = object : ViewModelProvider.Factory {
+                                        override fun <T : ViewModel> create(modelClass: Class<T>): T {
+                                            val scheduler = com.aura.ai.device.reminder.ReminderScheduler(this@MainActivity)
+                                            return com.aura.ai.ui.tasks.TaskViewModel(reminderRepository, scheduler) as T
+                                        }
+                                    }
+                                )
+                                com.aura.ai.ui.tasks.TaskScreen(viewModel = taskViewModel)
+                            }
+                            2 -> {
+                                val todoViewModel: com.aura.ai.ui.todo.TodoViewModel = viewModel(
+                                    factory = object : ViewModelProvider.Factory {
+                                        override fun <T : ViewModel> create(modelClass: Class<T>): T {
+                                            val todoRepo = com.aura.ai.data.todo.TodoRepository(database.todoDao())
+                                            return com.aura.ai.ui.todo.TodoViewModel(todoRepo) as T
+                                        }
+                                    }
+                                )
+                                com.aura.ai.ui.todo.TodoScreen(
+                                    viewModel = todoViewModel,
+                                    voiceViewModel = voiceViewModel
+                                )
+                            }
+                            3 -> MemoryScreen(memoryRepository)
+                            4 -> {
                                 if (moreScreenIndex == 0) {
                                     com.aura.ai.ui.more.MoreScreen(
                                         onNavigateToDebug = { moreScreenIndex = 4 },
                                         onNavigateToAutomations = { moreScreenIndex = 2 },
                                         onNavigateToGoals = { moreScreenIndex = 1 },
                                         onNavigateToNotifications = { moreScreenIndex = 3 },
-                                        // onNavigateToEmotionalSettings = { activeEmotionalScreen = "settings" },
-                                        onNavigateToFinance = { moreScreenIndex = 5 }
+                                        onNavigateToEmotionalSettings = { activeEmotionalScreen = "settings" },
+                                        onNavigateToVoiceSettings = { moreScreenIndex = 6 },
+                                        onNavigateToFinance = { moreScreenIndex = 5 },
+                                        onNavigateToAutoTrackerSettings = { moreScreenIndex = 7 },
+                                        onNavigateToPendingReview = { moreScreenIndex = 8 }
                                     )
                                 } else {
                                     Box(modifier = Modifier.fillMaxSize()) {
@@ -161,6 +220,8 @@ class MainActivity : ComponentActivity() {
                                             4 -> {}
                                             5 -> com.aura.ai.ui.finance.FinanceScreen(financeViewModel) { moreScreenIndex = 6 }
                                             6 -> com.aura.ai.ui.finance.FinanceHistoryScreen(com.aura.ai.data.finance.FinanceRepository(database.financeDao())) { moreScreenIndex = 5 }
+                                            7 -> com.aura.ai.ui.finance.settings.AutomaticTrackingSettingsScreen { moreScreenIndex = 5 }
+                                            8 -> com.aura.ai.ui.finance.review.PendingReviewScreen(com.aura.ai.data.finance.FinanceRepository(database.financeDao())) { moreScreenIndex = 5 }
                                         }
                                         if (moreScreenIndex != 1) { 
                                             IconButton(
@@ -177,12 +238,15 @@ class MainActivity : ComponentActivity() {
 
                         if (activeEmotionalScreen != null) {
                             var selectedCheckInMood by remember { mutableStateOf<String?>(null) }
+                            var selectedCheckInNotes by remember { mutableStateOf<String?>(null) }
+                            
                             Box(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
                                 when (activeEmotionalScreen) {
                                     "checkin" -> com.aura.ai.ui.emotional.EmotionalCheckInScreen(
                                         initialMood = null,
                                         onTalkToAura = { mood, notes -> 
                                             selectedCheckInMood = mood
+                                            selectedCheckInNotes = notes
                                             activeEmotionalScreen = "emotional_conversation" 
                                         },
                                         onNavigateBack = { activeEmotionalScreen = null }
@@ -190,8 +254,9 @@ class MainActivity : ComponentActivity() {
                                     "emotional_conversation" -> {
                                         val emotionalViewModel: com.aura.ai.ui.emotional.EmotionalConversationViewModel = viewModel()
                                         LaunchedEffect(selectedCheckInMood) {
-                                            emotionalViewModel.initializeSession(selectedCheckInMood, null)
-                                            selectedCheckInMood = null // reset after init
+                                            emotionalViewModel.initializeSession(selectedCheckInMood, selectedCheckInNotes)
+                                            selectedCheckInMood = null
+                                            selectedCheckInNotes = null
                                         }
                                         com.aura.ai.ui.emotional.EmotionalConversationScreen(
                                             situationId = null,
@@ -227,6 +292,14 @@ class MainActivity : ComponentActivity() {
         voiceViewModel.onResume()
     }
 }
+
+
+
+
+
+
+
+
 
 
 

@@ -55,3 +55,4 @@ def test_deactivate_token(db_session):
     repo.deactivate_token("token123")
     
     assert len(repo.get_active_tokens("user1")) == 0
+

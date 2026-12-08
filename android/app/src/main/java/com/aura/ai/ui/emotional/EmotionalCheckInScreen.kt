@@ -1,4 +1,3 @@
-
 package com.aura.ai.ui.emotional
 
 import androidx.compose.foundation.layout.*
@@ -23,13 +22,14 @@ fun EmotionalCheckInScreen(
     onNavigateBack: () -> Unit
 ) {
     val moods = listOf(
-        Pair("GREAT", "Great"),
-        Pair("GOOD", "Good"),
-        Pair("OKAY", "Okay"),
+        Pair("HAPPY", "Happy"),
+        Pair("CALM", "Calm"),
+        Pair("SAD", "Sad"),
         Pair("STRESSED", "Stressed"),
-        Pair("LOW", "Low"),
+        Pair("ANGRY", "Angry"),
+        Pair("ANXIOUS", "Anxious"),
         Pair("TIRED", "Tired"),
-        Pair("ANXIOUS", "Anxious")
+        Pair("OTHER", "Other")
     )
 
     Column(
@@ -47,7 +47,7 @@ fun EmotionalCheckInScreen(
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Text(
-                text = "How are you doing today?",
+                text = "How are you feeling today?",
                 style = MaterialTheme.typography.headlineMedium,
                 fontWeight = FontWeight.Medium,
                 color = MaterialTheme.colorScheme.onBackground
@@ -62,7 +62,14 @@ fun EmotionalCheckInScreen(
             ) {
                 moods.forEach { (moodKey, moodLabel) ->
                     SuggestionChip(
-                        onClick = { onTalkToAura(moodKey, "") },
+                        onClick = { 
+                            val message = if (moodKey == "OTHER") {
+                                ""
+                            } else {
+                                "I'm feeling ${moodLabel.lowercase()}."
+                            }
+                            onTalkToAura(moodKey, message) 
+                        },
                         label = { Text(moodLabel, modifier = Modifier.padding(vertical = 8.dp, horizontal = 4.dp)) },
                         colors = SuggestionChipDefaults.suggestionChipColors(
                             containerColor = MaterialTheme.colorScheme.surfaceVariant,

@@ -31,6 +31,13 @@ android {
         }
         val wakeWordKey = localProperties.getProperty("WAKE_WORD_ACCESS_KEY", "")
         buildConfigField("String", "PORCUPINE_ACCESS_KEY", "\"$wakeWordKey\"")
+        val baseUrl = localProperties.getProperty("BASE_URL")
+        if (baseUrl == null || baseUrl.isBlank()) {
+            // Provide a clear failure instead of an unreachable IP
+            buildConfigField("String", "BASE_URL", "\"http://UNCONFIGURED_BASE_URL/\"")
+        } else {
+            buildConfigField("String", "BASE_URL", "\"${baseUrl}\"")
+        }
     }
 
     buildTypes {

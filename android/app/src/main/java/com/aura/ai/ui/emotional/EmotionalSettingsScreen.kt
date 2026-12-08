@@ -1,6 +1,9 @@
-
 package com.aura.ai.ui.emotional
 
+import android.Manifest
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -13,6 +16,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.aura.ai.emotional.EmotionalPreferences
+import com.aura.ai.emotional.scheduler.EmotionalCheckInScheduler
 import com.aura.ai.ui.components.AuraSectionHeader
 import com.aura.ai.ui.components.AuraTopBar
 import com.aura.ai.ui.theme.AuraSpacing
@@ -29,6 +33,21 @@ fun EmotionalSettingsScreen(
     var checkInsEnabled by remember { mutableStateOf(prefs.checkInsEnabled) }
     var memoryEnabled by remember { mutableStateOf(prefs.emotionalMemoryEnabled) }
     var showClearDialog by remember { mutableStateOf(false) }
+
+    val permissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission(),
+        onResult = { isGranted ->
+            if (isGranted) {
+                checkInsEnabled = true
+                prefs.checkInsEnabled = true
+                EmotionalCheckInScheduler(context).scheduleNextCheckIn()
+            } else {
+                checkInsEnabled = false
+                prefs.checkInsEnabled = false
+                EmotionalCheckInScheduler(context).cancelCheckIn()
+            }
+        }
+    )
 
     if (showClearDialog) {
         AlertDialog(
@@ -79,18 +98,33 @@ fun EmotionalSettingsScreen(
             trailingContent = { 
                 Switch(
                     checked = checkInsEnabled, 
-                    onCheckedChange = { 
-                        checkInsEnabled = it
-                        prefs.checkInsEnabled = it
-                        if (it) {
-                            //
+                    onCheckedChange = { isChecked ->
+                        if (isChecked && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                            permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
                         } else {
-                            //
+                            checkInsEnabled = isChecked
+                            prefs.checkInsEnabled = isChecked
+                            if (isChecked) {
+                                EmotionalCheckInScheduler(context).scheduleNextCheckIn()
+                            } else {
+                                EmotionalCheckInScheduler(context).cancelCheckIn()
+                            }
                         }
                     }
                 ) 
             }
         )
+        
+        if (checkInsEnabled) {
+            ListItem(
+                headlineContent = { Text("Preferred Time") },
+                supportingContent = { Text("Target time: 6:00 PM (1 per day)") }
+            )
+            ListItem(
+                headlineContent = { Text("Quiet Hours") },
+                supportingContent = { Text("No check-ins between 9:00 PM and 9:00 AM") }
+            )
+        }
         
         HorizontalDivider(color = MaterialTheme.colorScheme.outline)
         
@@ -143,4 +177,3 @@ fun EmotionalSettingsScreen(
         }
     }
 }
-

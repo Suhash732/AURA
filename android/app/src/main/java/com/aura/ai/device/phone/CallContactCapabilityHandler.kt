@@ -26,15 +26,36 @@ class CallContactCapabilityHandler(private val context: Context) : DeviceCapabil
         android.util.Log.i("AURA_VOICE_PIPELINE", "CALL_CONTACT_NAME=$contactName")
         android.util.Log.i("AURA_VOICE_PIPELINE", "CALL_CAPABILITY_CREATED")
 
-        // 1. Verify READ_CONTACTS permission
+        
+        // 1. Verify permissions
         android.util.Log.i("AURA_VOICE_PIPELINE", "CALL_PERMISSION_CHECK")
-        if (ContextCompat.checkSelfPermission(context, android.Manifest.permission.READ_CONTACTS) != PackageManager.PERMISSION_GRANTED) {
-            android.util.Log.w("AURA_VOICE_PIPELINE", "CALL_PERMISSION_MISSING")
-            return ClientActionResult(
-                status = "error",
-                errorCode = DeviceErrors.PERMISSION_DENIED,
-                message = "I need permission to access your contacts and make calls."
-            )
+        val missingPermissions = mutableListOf<String>()
+        val hasContacts = ContextCompat.checkSelfPermission(context, android.Manifest.permission.READ_CONTACTS) == PackageManager.PERMISSION_GRANTED
+        val hasCall = ContextCompat.checkSelfPermission(context, android.Manifest.permission.CALL_PHONE) == PackageManager.PERMISSION_GRANTED
+        
+        if (!hasContacts) missingPermissions.add(android.Manifest.permission.READ_CONTACTS)
+        if (!hasCall) missingPermissions.add(android.Manifest.permission.CALL_PHONE)
+
+        if (missingPermissions.isNotEmpty()) {
+            android.util.Log.w("AURA_VOICE_PIPELINE", "PERMISSIONS_MISSING: $missingPermissions")
+            val intent = Intent(context, Class.forName("com.aura.ai.MainActivity")).apply {
+                action = "com.aura.ai.ACTION_REQUEST_PERMISSIONS"
+                putExtra("permissions", missingPermissions.toTypedArray())
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP
+            }
+            try {
+                context.startActivity(intent)
+            } catch (e: Exception) {
+                android.util.Log.e("AURA_VOICE_PIPELINE", "Failed to launch MainActivity for permissions", e)
+            }
+            
+            if (!hasContacts) {
+                return ClientActionResult(
+                    status = "error",
+                    errorCode = DeviceErrors.PERMISSION_DENIED,
+                    message = "I need permission to access your contacts."
+                )
+            }
         }
 
         // 2. Query Contacts Provider
@@ -46,7 +67,7 @@ class CallContactCapabilityHandler(private val context: Context) : DeviceCapabil
         
         // Exact match attempt first (case-insensitive in SQLite usually, but let's just do a LIKE)
         val selection = "${ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME} LIKE ?"
-        val selectionArgs = arrayOf(contactName)
+        val selectionArgs = arrayOf("%$contactName%")
 
         var matchedNumber: String? = null
         var matchCount = 0
@@ -114,13 +135,14 @@ class CallContactCapabilityHandler(private val context: Context) : DeviceCapabil
         }
         android.util.Log.i("AURA_VOICE_PIPELINE", "CALL_NUMBER_RESOLVED")
 
+        
         // 4. Verify CALL_PHONE permission
         if (ContextCompat.checkSelfPermission(context, android.Manifest.permission.CALL_PHONE) != PackageManager.PERMISSION_GRANTED) {
             android.util.Log.w("AURA_VOICE_PIPELINE", "CALL_PERMISSION_MISSING")
             return ClientActionResult(
                 status = "error",
                 errorCode = DeviceErrors.PERMISSION_DENIED,
-                message = "I need permission to access your contacts and make calls."
+                message = "I need permission to make phone calls."
             )
         }
 
@@ -145,7 +167,7 @@ class CallContactCapabilityHandler(private val context: Context) : DeviceCapabil
         return try {
             context.startActivity(intent)
             android.util.Log.i("AURA_VOICE_PIPELINE", "CALL_INTENT_LAUNCH_SUCCESS")
-            ClientActionResult("success", data = mapOf("message" to "Calling $contactName."))
+            ClientActionResult("success", message = "Calling $contactName.")
         } catch (e: Exception) {
             android.util.Log.e("AURA_VOICE_PIPELINE", "CALL_INTENT_LAUNCH_FAILED", e)
             ClientActionResult("error", errorCode = DeviceErrors.OS_ERROR, message = "Sorry, I couldn't start the call.")

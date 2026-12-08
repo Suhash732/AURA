@@ -31,3 +31,32 @@ captures/
 
 # Logs
 *.log
+
+# AURA local databases
+*.db
+*.sqlite
+*.sqlite3
+
+# AURA backups
+**/backups/
+android_backup_*/
+android_restore/
+android_restored_*/
+android_snapshot_*/
+*.bak
+
+# Temporary diagnostics
+logcat.txt
+crash_log.txt
+handler_audit.txt
+window_dump*.xml
+
+# Temporary development scripts
+patch_*.py
+fix_*.py
+update_*.py
+scaffold_*.py
+
+# AURA local database files
+/backend/*.db
+/aura_database

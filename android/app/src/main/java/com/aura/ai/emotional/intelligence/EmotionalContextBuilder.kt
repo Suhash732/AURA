@@ -1,4 +1,3 @@
-
 package com.aura.ai.emotional.intelligence
 
 import com.aura.ai.emotional.database.ActiveSituationEntity
@@ -28,11 +27,18 @@ class EmotionalContextBuilder {
             .filter { it.sender != Sender.SYSTEM }
             .takeLast(10)
 
+        val mappedSupportMode = when (supportMode) {
+            CompanionMode.PROBLEM_SOLVING -> com.aura.ai.emotional.model.SupportMode.PROBLEM_SOLVING
+            CompanionMode.PLANNING -> com.aura.ai.emotional.model.SupportMode.ACTION_PLANNING
+            CompanionMode.SUPPORTIVE -> com.aura.ai.emotional.model.SupportMode.EMOTIONAL_SUPPORT
+            else -> com.aura.ai.emotional.model.SupportMode.LISTENING
+        }
+
         return EmotionalAiContext(
             currentUserMessage = latestMessage,
             recentConversationMessages = recentHistory,
             currentMood = currentMood,
-            supportMode = com.aura.ai.emotional.model.SupportMode.LISTENING,
+            supportMode = mappedSupportMode,
             activeSituation = activeSituation,
             sessionDurationMs = System.currentTimeMillis() - sessionStartTime,
             previousAURAFollowUps = false

@@ -25,6 +25,7 @@ class AIRequest(BaseModel):
     model: Optional[str] = None
     temperature: Optional[float] = None
     max_tokens: Optional[int] = None
+    response_schema: Optional[Any] = None
     metadata: Optional[Dict[str, Any]] = Field(default_factory=dict)
     tools: Optional[List[Dict[str, Any]]] = None
 

@@ -105,7 +105,7 @@ class ReminderCapabilityHandler(private val context: Context) : DeviceCapability
         val formattedTime = formatSuccessMessage(triggerEpoch)
         return ClientActionResult(
             status = "success",
-            data = mapOf("id" to reminderId, "message" to "Reminder set for $formattedTime.")
+            message = "Reminder set for $formattedTime.", data = mapOf("id" to reminderId)
         )
     }
 

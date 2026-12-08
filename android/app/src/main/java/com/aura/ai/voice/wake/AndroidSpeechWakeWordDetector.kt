@@ -1,18 +1,12 @@
 package com.aura.ai.voice.wake
 
 import android.content.Context
-import android.os.Handler
-import android.os.Looper
 import android.util.Log
-import com.aura.ai.voice.AuraSpeechRecognizer
 
 class AndroidSpeechWakeWordDetector(private val context: Context) : WakeWordDetector {
 
     private var listener: WakeWordDetector.Listener? = null
     private var isMonitoring = false
-    private var restartScheduled = false
-    private var speechRecognizer: AuraSpeechRecognizer? = null
-    private val handler = Handler(Looper.getMainLooper())
     
     // Controlled fuzzy matching variations
     private val validVariations = listOf(
@@ -34,61 +28,15 @@ class AndroidSpeechWakeWordDetector(private val context: Context) : WakeWordDete
     override fun start() {
         if (isMonitoring) return
         isMonitoring = true
-        Log.i("AURA_VOICE", "Wake-word monitoring started using SpeechRecognizer")
-        startListeningCycle()
-    }
-
-    private fun startListeningCycle() {
-        if (!isMonitoring) return
-        
-        speechRecognizer?.destroy()
-        speechRecognizer = AuraSpeechRecognizer(context)
-
-        speechRecognizer?.startListening(
-            onPartialResult = { partial ->
-                Log.d("AURA_VOICE", "PARTIAL_TRANSCRIPT: \"$partial\"")
-                processTranscript(partial)
-            },
-            onFinalResult = { final ->
-                Log.d("AURA_VOICE", "FINAL_TRANSCRIPT: \"$final\"")
-                if (isMonitoring && !processTranscript(final)) {
-                    // Safe restart on final result if not matched
-                    scheduleRestart()
-                }
-            },
-            onError = { error ->
-                Log.e("AURA_VOICE", "Wake-word recognition error: $error")
-                if (isMonitoring) {
-                    speechRecognizer?.destroy()
-                    speechRecognizer = null
-                    scheduleRestart()
-                }
-            }
-        )
-    }
-
-    private fun scheduleRestart() {
-        if (!isMonitoring) return
-        if (restartScheduled) return
-        
-        restartScheduled = true
-        Log.i("AURA_VOICE_PIPELINE", "scheduling recognizer recovery")
-        handler.removeCallbacksAndMessages(null)
-        handler.postDelayed({
-            restartScheduled = false
-            if (isMonitoring) {
-                Log.i("AURA_VOICE_PIPELINE", "executing recognizer recovery")
-                Log.d("AURA_VOICE", "Restarting wake-word recognizer cycle")
-                startListeningCycle()
-            }
-        }, 500)
+        Log.i("AURA_VOICE", "Wake-word logic started")
     }
 
     /**
      * Processes the transcript for the wake word.
      * Returns true if wake word detected, false otherwise.
      */
-    private fun processTranscript(transcript: String): Boolean {
+    override fun processTranscript(transcript: String): Boolean {
+        if (!isMonitoring) return false
         if (transcript.isBlank()) return false
         
         val normalized = normalizeTranscript(transcript)
@@ -133,12 +81,7 @@ class AndroidSpeechWakeWordDetector(private val context: Context) : WakeWordDete
 
     private fun stopInternal() {
         isMonitoring = false
-        restartScheduled = false
-        handler.removeCallbacksAndMessages(null)
-        speechRecognizer?.stopListening()
-        speechRecognizer?.destroy()
-        speechRecognizer = null
-        Log.i("AURA_VOICE", "Wake-word monitoring stopped")
+        Log.i("AURA_VOICE", "Wake-word logic stopped")
     }
 
     override fun stop() {

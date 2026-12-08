@@ -10,7 +10,8 @@ enum class TransactionType {
 enum class TransactionStatus {
     ACTIVE,
     REVERSED,
-    DELETED
+    DELETED,
+    PENDING
 }
 
 enum class FinancePeriodType {
@@ -53,3 +54,4 @@ data class FinanceIntent(
     val isBudgetSet: Boolean = false,
     val budgetPeriod: FinancePeriodType? = null
 )
+

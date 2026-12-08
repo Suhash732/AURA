@@ -98,6 +98,14 @@ val MIGRATION_1_2 = object : Migration(1, 2) {
     }
 }
 
+val MIGRATION_10_11 = object : Migration(10, 11) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE finance_transactions ADD COLUMN externalReferenceId TEXT DEFAULT NULL")
+        db.execSQL("ALTER TABLE finance_transactions ADD COLUMN detectionConfidence REAL DEFAULT NULL")
+        db.execSQL("ALTER TABLE finance_transactions ADD COLUMN reviewStatus TEXT DEFAULT NULL")
+    }
+}
+
 @Database(entities = [
     MemoryEntity::class, 
     TaskEntity::class, 
@@ -116,7 +124,7 @@ val MIGRATION_1_2 = object : Migration(1, 2) {
     com.aura.ai.data.productivity.HabitCompletionEntity::class,
     com.aura.ai.data.productivity.MilestoneEventEntity::class,
     com.aura.ai.data.todo.TodoItemEntity::class
-], version = 10, exportSchema = true)
+], version = 11, exportSchema = true)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun memoryDao(): MemoryDao
     abstract fun taskDao(): TaskDao
@@ -145,7 +153,7 @@ abstract class AppDatabase : RoomDatabase() {
                     "aura_database"
                 )
                 .addMigrations(
-                    MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10
+                    MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11
                 )
                 .fallbackToDestructiveMigration()
                 .build()
@@ -155,3 +163,5 @@ abstract class AppDatabase : RoomDatabase() {
         }
     }
 }
+
+

@@ -17,11 +17,15 @@ import com.aura.ai.ui.theme.AuraSpacing
 @Composable
 fun MoreScreen(
     onNavigateToFinance: () -> Unit = {},
+    onNavigateToAutoTrackerSettings: () -> Unit = {},
+    onNavigateToPendingReview: () -> Unit = {},
     onNavigateToTodo: () -> Unit = {},
     onNavigateToDebug: () -> Unit,
     onNavigateToAutomations: () -> Unit,
     onNavigateToGoals: () -> Unit,
-    onNavigateToNotifications: () -> Unit
+    onNavigateToNotifications: () -> Unit,
+    onNavigateToEmotionalSettings: () -> Unit = {},
+    onNavigateToVoiceSettings: () -> Unit = {}
 ) {
     Column(
         modifier = Modifier
@@ -35,7 +39,7 @@ fun MoreScreen(
         
         // Assistant Section
         AuraSectionHeader(title = "Assistant")
-        AuraSettingsRow(icon = Icons.Default.Mic, title = "Voice", subtitle = "Voice recognition & processing", onClick = {})
+        AuraSettingsRow(icon = Icons.Default.Mic, title = "Voice", subtitle = "Voice recognition & processing", onClick = onNavigateToVoiceSettings)
         AuraSettingsRow(icon = Icons.Default.Language, title = "Language", subtitle = "English (US)", onClick = {})
         AuraSettingsRow(icon = Icons.Default.SettingsSuggest, title = "Assistant Preferences", subtitle = "Behavior & Personality", onClick = {})
         
@@ -56,6 +60,11 @@ fun MoreScreen(
         AuraSectionHeader(title = "System")
         AuraSettingsRow(icon = Icons.Default.Notifications, title = "Notifications", subtitle = "Alert preferences", onClick = onNavigateToNotifications)
         AuraSettingsRow(icon = Icons.Default.Security, title = "Permissions", subtitle = "Review Android access", onClick = {})
+        
+        Spacer(modifier = Modifier.height(AuraSpacing.md))
+        com.aura.wakeword.ui.WakeWordControlUI()
+        
+        Spacer(modifier = Modifier.height(AuraSpacing.md))
         AuraSettingsRow(icon = Icons.Default.Info, title = "About AURA", subtitle = "Version 3.0.0", onClick = {})
     }
 }

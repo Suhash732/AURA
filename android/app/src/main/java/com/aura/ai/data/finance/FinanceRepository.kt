@@ -39,6 +39,8 @@ class FinanceRepository(private val financeDao: FinanceDao) {
         return Result.success(Unit)
     }
 
+    fun getPendingReviewTransactions(): Flow<List<FinanceTransactionEntity>> { return financeDao.getPendingReviewTransactions() }
+
     fun getTransactionsForPeriod(
         periodType: FinancePeriodType, 
         nowMillis: Long, 
@@ -155,6 +157,35 @@ class FinanceRepository(private val financeDao: FinanceDao) {
         return Result.success(updated)
     }
 
+    suspend fun updatePendingTransaction(id: String, amountMinorUnits: Long, category: String, description: String): Result<FinanceTransactionEntity> {
+        val existing = financeDao.getTransactionById(id)
+            ?: return Result.failure(Exception("Not found"))
+            
+        if (existing.status != TransactionStatus.PENDING.name) {
+            return Result.failure(Exception("That transaction is not pending."))
+        }
+
+        val updated = existing.copy(
+            amountMinorUnits = amountMinorUnits,
+            category = category,
+            description = description,
+            updatedAt = System.currentTimeMillis()
+        )
+        
+        val validationResult = com.aura.ai.domain.finance.FinanceValidator.validate(updated)
+        if (validationResult.isFailure) return Result.failure(validationResult.exceptionOrNull() ?: Exception("Validation failed"))
+
+        financeDao.updateTransaction(updated)
+        return Result.success(updated)
+    }
+
+    suspend fun updateReviewStatus(id: String, reviewStatus: String): Result<Unit> {
+        val existing = financeDao.getTransactionById(id) ?: return Result.failure(Exception("Not found"))
+        val updated = existing.copy(reviewStatus = reviewStatus, status = TransactionStatus.ACTIVE.name, updatedAt = System.currentTimeMillis())
+        financeDao.updateTransaction(updated)
+        return Result.success(Unit)
+    }
+
     suspend fun deleteTransaction(id: String): Result<Unit> {
         val existing = financeDao.getTransactionById(id)
             ?: return Result.failure(Exception("I couldn't find that transaction."))
@@ -201,6 +232,8 @@ class FinanceRepository(private val financeDao: FinanceDao) {
         return financeDao.getAllActiveTransactionsSync()
     }
 
+    suspend fun getRecentTransactionsForDuplicateCheckSync(): List<FinanceTransactionEntity> { return financeDao.getRecentTransactionsForDuplicateCheckSync() }
+
     suspend fun findLatestTransaction(type: TransactionType?, category: String?, amountMinorUnits: Long?): FinanceTransactionEntity? {
         val active = financeDao.getAllActiveTransactionsSync()
         return active.firstOrNull { t ->
@@ -211,3 +244,9 @@ class FinanceRepository(private val financeDao: FinanceDao) {
         }
     }
 }
+
+
+
+
+
+

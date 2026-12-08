@@ -52,7 +52,7 @@ class CalendarCreateCapabilityHandler(private val context: Context) : DeviceCapa
             android.util.Log.i("AURA_VOICE_PIPELINE", "CALENDAR_ACTIVITY_LAUNCH: starting activity")
             context.startActivity(intent)
             android.util.Log.i("AURA_VOICE_PIPELINE", "CALENDAR_ACTIVITY_LAUNCH_SUCCESS")
-            ClientActionResult("success", data = mapOf("message" to "Opening the calendar to create your event."))
+            ClientActionResult("success", message = "Opening the calendar to create your event.")
         } catch (e: Exception) {
             android.util.Log.e("AURA_VOICE_PIPELINE", "CALENDAR_EXCEPTION", e)
             ClientActionResult("error", errorCode = DeviceErrors.OS_ERROR, message = "Sorry, I couldn't start the calendar app.")

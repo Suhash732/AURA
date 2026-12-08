@@ -21,3 +21,5 @@ def get_db():
 
 from app.models.automation import AutomationModel
 from app.models.notification import NotificationModel
+from app.models.notification import NotificationModel
+from app.models.notification import NotificationModel

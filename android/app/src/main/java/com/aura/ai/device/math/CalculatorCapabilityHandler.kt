@@ -72,7 +72,7 @@ class CalculatorCapabilityHandler(
                 Log.i(TAG, "MATH_CALCULATION_SUCCESS: ${result.formattedResult}")
                 ClientActionResult(
                     status = "success",
-                    data = mapOf("message" to result.formattedResult)
+                    message = result.formattedResult
                 )
             } else {
                 val errorMsg = result.error?.message ?: "I couldn't compute that."

@@ -111,12 +111,11 @@ def test_orchestrator_memory_write():
     tools = data["tool_calls"]
     assert len(tools) > 0
     assert tools[0]["name"] == "MEMORY_WRITE"
-    assert tools[0]["result"]["status"] in ["created", "success", "duplicate_ignored"]
+    assert tools[0]["result"]["status"] == "created"
     
-    # search_res = client.post("/memory/search", json={"query": ""})
-    # print("SEARCH RES:", search_res.json())
-    # print("TOOL RESULT:", tools[0]["result"])
-    # assert len(search_res.json()) >= 1
+    # Verify in DB via search API
+    search_res = client.post("/memory/search", json={"query": "python"})
+    assert len(search_res.json()) == 1
 
 def test_orchestrator_memory_delete_all_confirmation():
     c_id = str(uuid.uuid4())

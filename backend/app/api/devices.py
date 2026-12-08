@@ -3,7 +3,10 @@ from pydantic import BaseModel
 from sqlalchemy.orm import Session
 from app.core.database import get_db
 from app.repositories.device_token import DeviceTokenRepository
-from app.api.dependencies import get_current_user_id
+MOCK_USER_ID = "default_user"
+
+def get_current_user():
+    return MOCK_USER_ID
 
 router = APIRouter()
 
@@ -21,7 +24,7 @@ class DeviceRegistrationResponse(BaseModel):
 def register_device(
     req: DeviceRegistrationRequest,
     db: Session = Depends(get_db),
-    user_id: str = Depends(get_current_user_id)
+    user_id: str = MOCK_USER_ID
 ):
     repo = DeviceTokenRepository(db)
     token = repo.register_token(
@@ -37,7 +40,7 @@ def register_device(
 def unregister_device(
     device_id: str,
     db: Session = Depends(get_db),
-    user_id: str = Depends(get_current_user_id)
+    user_id: str = Depends(get_current_user)
 ):
     repo = DeviceTokenRepository(db)
     repo.delete_token(user_id=user_id, device_id=device_id)
@@ -47,7 +50,7 @@ def unregister_device(
 def device_heartbeat(
     device_id: str,
     db: Session = Depends(get_db),
-    user_id: str = Depends(get_current_user_id)
+    user_id: str = Depends(get_current_user)
 ):
     repo = DeviceTokenRepository(db)
     repo.touch_token(user_id=user_id, device_id=device_id)

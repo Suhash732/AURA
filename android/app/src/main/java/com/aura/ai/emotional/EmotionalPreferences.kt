@@ -10,25 +10,25 @@ class EmotionalPreferences(context: Context) {
         get() = prefs.getBoolean("checkInsEnabled", true)
         set(value) = prefs.edit().putBoolean("checkInsEnabled", value).apply()
 
-    var checkInMorningEnabled: Boolean
-        get() = prefs.getBoolean("checkInMorningEnabled", true)
-        set(value) = prefs.edit().putBoolean("checkInMorningEnabled", value).apply()
-
-    var checkInAfternoonEnabled: Boolean
-        get() = prefs.getBoolean("checkInAfternoonEnabled", true)
-        set(value) = prefs.edit().putBoolean("checkInAfternoonEnabled", value).apply()
-
-    var checkInEveningEnabled: Boolean
-        get() = prefs.getBoolean("checkInEveningEnabled", true)
-        set(value) = prefs.edit().putBoolean("checkInEveningEnabled", value).apply()
+    var preferredCheckInHour: Int
+        get() = prefs.getInt("preferredCheckInHour", 18) // 6 PM
+        set(value) = prefs.edit().putInt("preferredCheckInHour", value).apply()
+        
+    var preferredCheckInMinute: Int
+        get() = prefs.getInt("preferredCheckInMinute", 0)
+        set(value) = prefs.edit().putInt("preferredCheckInMinute", value).apply()
 
     var quietHoursStartHour: Int
-        get() = prefs.getInt("quietHoursStartHour", 22)
+        get() = prefs.getInt("quietHoursStartHour", 21) // 9 PM
         set(value) = prefs.edit().putInt("quietHoursStartHour", value).apply()
 
     var quietHoursEndHour: Int
-        get() = prefs.getInt("quietHoursEndHour", 7)
+        get() = prefs.getInt("quietHoursEndHour", 9) // 9 AM
         set(value) = prefs.edit().putInt("quietHoursEndHour", value).apply()
+        
+    var lastCheckInTime: Long
+        get() = prefs.getLong("lastCheckInTime", 0L)
+        set(value) = prefs.edit().putLong("lastCheckInTime", value).apply()
         
     var emotionalMemoryEnabled: Boolean
         get() = prefs.getBoolean("emotionalMemoryEnabled", true)
